@@ -21,6 +21,16 @@ jobs:
         run: helm template ci install/helm > /dev/null
       - name: Render (external registry)
         run: helm template ci install/helm --set images.registry=quay.io/example > /dev/null
+      - name: Lint (logging and tracing stack)
+        run: helm lint install/gitops/opentelemetry/chart
+      - name: Render (logging and tracing stack, every platform Application)
+        run: |
+          for app in install/gitops/opentelemetry/observability-lab-otel-*.yaml; do
+            sc=$(yq '.spec.source.helm.parameters[] | select(.name == "loki.storageClassName") | .value' "$app")
+            echo "$app -> $sc"
+            helm template ci install/gitops/opentelemetry/chart --set loki.storageClassName="$sc" \
+              | grep -q "storageClassName: \"$sc\""
+          done
 
   backend:
     name: Backend (obs-orchestrator)

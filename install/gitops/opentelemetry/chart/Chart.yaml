@@ -1,0 +1,6 @@
+apiVersion: v2
+name: observability-lab-otel
+description: >-
+  Logging and tracing stack for the Observability Lab: MinIO, LokiStack, TempoStack,
+  OpenTelemetry Collector and Instrumentation, console UI plugins.
+version: 0.1.0

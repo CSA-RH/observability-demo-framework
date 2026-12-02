@@ -1,6 +1,6 @@
 # Cluster-admin prerequisites for observability-lab-otel: Loki, Tempo and OpenTelemetry operators,
 # plus the RBAC that lets the Argo CD controller manage their custom resources.
-# Apply this before (or together with) install/gitops/opentelemetry/observability-lab-otel.yaml.
+# Apply this before (or together with) install/gitops/opentelemetry/observability-lab-otel-<platform>.yaml.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

@@ -1,0 +1,17 @@
+# Values for the logging and tracing stack. The Application files next to this chart
+# (observability-lab-otel-<platform>.yaml) set the per-platform values; apply the one for your
+# cluster as-is.
+
+loki:
+  # Block StorageClass for the LokiStack PVCs. Mandatory: LokiStack does not fall back to the
+  # cluster default ("" means no class at all). Usually the cluster's default StorageClass:
+  #   oc get storageclass
+  # CRC: crc-csi-hostpath-provisioner, ROSA: gp3-csi, ARO: managed-csi,
+  # ODF: ocs-storagecluster-ceph-rbd. Changing it later recreates the PVCs (stored logs are lost).
+  storageClassName: crc-csi-hostpath-provisioner
+
+# MinIO object storage shared by Loki and Tempo (PVC on the default StorageClass).
+minio:
+  accessKey: admin
+  secretKey: SuperSecret123!
+  storage: 50Gi

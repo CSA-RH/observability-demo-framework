@@ -25,8 +25,8 @@ metadata:
 stringData:  
   endpoint: "http://minio.obs-minio.svc:9000"
   bucketnames: "loki-bucket"
-  access_key_id: "admin"
-  access_key_secret: "SuperSecret123!"  
+  access_key_id: {{ .Values.minio.accessKey | quote }}
+  access_key_secret: {{ .Values.minio.secretKey | quote }}
   
 type: Opaque
 ---
@@ -105,7 +105,7 @@ spec:
     global:
       queries:
         queryTimeout: 3m
-  storageClassName: crc-csi-hostpath-provisioner
+  storageClassName: {{ required "loki.storageClassName is required (oc get storageclass)" .Values.loki.storageClassName | quote }}
   storage:
     # Loki operator 6.7+ marks the stack Degraded if deprecated schemas (v12) are listed.
     schemas:

@@ -14,9 +14,9 @@ metadata:
   namespace: obs-minio
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-data:
-  password: U3VwZXJTZWNyZXQxMjMh
-  user: YWRtaW4=
+stringData:
+  user: {{ .Values.minio.accessKey | quote }}
+  password: {{ .Values.minio.secretKey | quote }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -30,7 +30,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 50Gi
+      storage: {{ .Values.minio.storage }}
 ---
 apiVersion: apps/v1
 kind: Deployment
