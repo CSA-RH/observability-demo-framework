@@ -7,8 +7,10 @@
     client_secret: "{{ lookup('env', 'KC_API_CLIENT_SECRET') }}"
     users_configmap: obs-demo-fwk-users
     # Namespace layout, passed by the orchestrator when it creates the Job (defaults: historical layout).
-    app_namespace: "{{ lookup('env', 'APP_NAMESPACE') | default('obs-demo', true) }}"
-    user_namespace_prefix: "{{ lookup('env', 'USER_NAMESPACE_PREFIX') | default(app_namespace ~ '-', true) }}"
+    app_namespace: "{{ lookup('env', 'APP_NAMESPACE') | default('obs-lab', true) }}"
+    user_namespace_prefix: "{{ lookup('env', 'USER_NAMESPACE_PREFIX') | default('obs-usr-', true) }}"
+    # Keycloak group of lab users (created by the realm bootstrap, keycloak-realm.yaml).
+    users_group: "{{ lookup('env', 'USERS_GROUP') | default('obs-lab-users', true) }}"
     keycloak_url: "{{ lookup('env', 'KC_API_URL') }}"
     keycloak_realm: "{{ lookup('env', 'KC_API_REALM') }}"
 
@@ -70,7 +72,7 @@
             validate_certs: false
           register: token_response
 
-        - name: Ensure Keycloak group 'obs-demo-users' is present
+        - name: Ensure Keycloak group '{{ users_group }}' is present
           uri:
             url: "{{ keycloak_url }}/admin/realms/{{ keycloak_realm }}/groups"
             method: POST
@@ -78,15 +80,15 @@
               Authorization: "Bearer {{ token_response.json.access_token }}"
               Content-Type: "application/json"
             body_format: json
-            body: '{"name": "obs-demo-users"}'
+            body: '{"name": "{{ users_group }}"}'
             status_code: 201
             validate_certs: false                        
           register: group_creation_result
           failed_when: group_creation_result.status not in [201, 409]
 
-        - name: Get ID of the 'obs-demo-users' group
+        - name: Get ID of the '{{ users_group }}' group
           ansible.builtin.uri:
-            url: "{{ keycloak_url }}/admin/realms/{{ keycloak_realm }}/groups?search=obs-demo-users"            
+            url: "{{ keycloak_url }}/admin/realms/{{ keycloak_realm }}/groups?search={{ users_group }}"            
             method: GET
             headers:
               Authorization: "Bearer {{ token_response.json.access_token }}"
@@ -96,7 +98,7 @@
           
         - name: Set fact for group ID
           ansible.builtin.set_fact:
-            obs_demo_group_id: "{{ group_id_result.json | selectattr('name', 'equalto', 'obs-demo-users') | map(attribute='id') | first }}"
+            users_group_id: "{{ group_id_result.json | selectattr('name', 'equalto', users_group) | map(attribute='id') | first }}"
 
         - name: Check if user exists in Keycloak
           uri:
@@ -199,10 +201,10 @@
               }}
           when: user_id is defined
 
-        - name: Aggregate ID and Add user to 'obs-demo-users' group
+        - name: Aggregate ID and Add user to '{{ users_group }}' group
           ansible.builtin.uri:
             # Endpoint to manage a user's group membership: /users/{id}/groups/{groupId}
-            url: "{{ keycloak_url }}/admin/realms/{{ keycloak_realm }}/users/{{ user_id }}/groups/{{ obs_demo_group_id }}"
+            url: "{{ keycloak_url }}/admin/realms/{{ keycloak_realm }}/users/{{ user_id }}/groups/{{ users_group_id }}"
             method: PUT
             headers:
               Authorization: "Bearer {{ token_response.json.access_token }}"
@@ -349,10 +351,10 @@
             label: "Deleting stale namespace {{ stale_ns }}"
           when: stale_namespaces_to_delete | length > 0
 
-        - name: 2.0.1. PREP Get list of actual users currently in 'obs-demo-users' group
+        - name: 2.0.1. PREP Get list of actual users currently in '{{ users_group }}' group
           ansible.builtin.uri:
-            # Note: This relies on 'obs_demo_group_id' being set earlier in the playbook
-            url: "{{ keycloak_url }}/admin/realms/{{ keycloak_realm }}/groups/{{ obs_demo_group_id }}/members"
+            # Note: This relies on 'users_group_id' being set earlier in the playbook
+            url: "{{ keycloak_url }}/admin/realms/{{ keycloak_realm }}/groups/{{ users_group_id }}/members"
             method: GET
             headers:
               Authorization: "Bearer {{ token_response.json.access_token }}"
@@ -375,7 +377,7 @@
         
         - name: 2.2. Display users to be removed from group
           ansible.builtin.debug:
-            msg: "Users to be removed from group 'obs-demo-users': {{ stale_users_to_remove }}"
+            msg: "Users to be removed from group '{{ users_group }}': {{ stale_users_to_remove }}"
           when: stale_users_to_remove | length > 0
 
         - name: 2.3. Fetch User ID for removal

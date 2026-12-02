@@ -16,7 +16,7 @@ def env(monkeypatch):
     return monkeypatch
 
 
-def detected(namespace="obs-demo"):
+def detected(namespace="obs-lab"):
     calls = []
 
     def detect():
@@ -27,37 +27,38 @@ def detected(namespace="obs-demo"):
     return detect
 
 
-def test_defaults_reproduce_the_historical_behaviour(env):
+def test_defaults(env):
     settings = Settings()
     assert settings.issuer == LOCAL_KEYCLOAK_ISSUER
     assert settings.certs_url == f"{LOCAL_KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
     assert settings.cors_origins == []
     assert not settings.uses_mock_cluster and not settings.uses_mock_agents
 
-    layout = NamespaceLayout(settings, detected("obs-demo"))
-    assert layout.app_namespace == "obs-demo"
-    assert layout.user_namespace("abc") == "obs-demo-abc"
-    assert layout.image("obs-sync-users") == "image-registry.openshift-image-registry.svc:5000/obs-demo/obs-sync-users"
+    # App namespace: the orchestrator's own. User namespaces don't derive from it.
+    layout = NamespaceLayout(settings, detected("my-lab"))
+    assert layout.app_namespace == "my-lab"
+    assert layout.user_namespace("abc") == "obs-usr-abc"
+    assert layout.image("obs-sync-users") == "image-registry.openshift-image-registry.svc:5000/my-lab/obs-sync-users"
 
 
 def test_namespace_layout_from_environment(env):
-    env.setenv("APP_NAMESPACE", "obs-lab")
-    env.setenv("USER_NAMESPACE_PREFIX", "obs-usr-")
+    env.setenv("APP_NAMESPACE", "lab-core")
+    env.setenv("USER_NAMESPACE_PREFIX", "lab-u-")
     env.setenv("IMAGE_REGISTRY", "quay.io")
     env.setenv("IMAGE_NAMESPACE", "csa-rh")
     detect = detected("ignored")
     layout = NamespaceLayout(Settings(), detect)
-    assert layout.app_namespace == "obs-lab"
-    assert layout.user_namespace("abc") == "obs-usr-abc"
+    assert layout.app_namespace == "lab-core"
+    assert layout.user_namespace("abc") == "lab-u-abc"
     assert layout.image("obs-client-node:latest") == "quay.io/csa-rh/obs-client-node:latest"
     assert detect.calls == []
 
 
-def test_prefix_and_images_follow_app_namespace_when_unset(env):
-    env.setenv("APP_NAMESPACE", "obs-lab")
+def test_images_follow_app_namespace_but_user_prefix_does_not(env):
+    env.setenv("APP_NAMESPACE", "lab-core")
     layout = NamespaceLayout(Settings(), detected())
-    assert layout.user_namespace_prefix == "obs-lab-"
-    assert layout.image("x") == "image-registry.openshift-image-registry.svc:5000/obs-lab/x"
+    assert layout.user_namespace_prefix == "obs-usr-"
+    assert layout.image("x") == "image-registry.openshift-image-registry.svc:5000/lab-core/x"
 
 
 def test_empty_prefix_is_allowed(env):

@@ -70,6 +70,10 @@ spec:
           readOnly: true
           mountPath: /etc/ssl/keycloak
         env:
+        - name: APP_NAMESPACE
+          value: {{ .Values.applicationNamespace | quote }}
+        - name: USER_NAMESPACE_PREFIX
+          value: {{ .Values.userNamespacePrefix | quote }}
         - name: KEYCLOAK_ISSUER
           valueFrom:
             secretKeyRef:

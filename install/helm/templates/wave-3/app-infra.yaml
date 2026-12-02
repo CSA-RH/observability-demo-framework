@@ -159,7 +159,7 @@ metadata:
   namespace: {{ .Values.applicationNamespace }}
   labels:
     app: obs-console
-    app.kubernetes.io/instance: obs-demo-wave-4
+    app.kubernetes.io/instance: obs-lab-wave-4
     observability-demo-framework: frontend
   {{- if .Values.annotationsWave3 }}
   annotations: {{- toYaml .Values.annotationsWave3 | nindent 4 }}

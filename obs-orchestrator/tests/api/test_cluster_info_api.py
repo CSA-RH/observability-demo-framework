@@ -10,7 +10,7 @@ def test_cluster_info_uses_authenticated_user(client):
 
 
 def test_cluster_info_publishes_namespace_layout(client):
-    """The console builds user namespaces from UserNamespacePrefix instead of hardcoding obs-demo."""
+    """The console builds user namespaces from UserNamespacePrefix instead of hardcoding obs-usr-."""
     data = client.get("/api/v1/escotilla").json()
     assert data["Namespace"] == data["UserNamespacePrefix"] + "tester"
     assert data["AppNamespace"]

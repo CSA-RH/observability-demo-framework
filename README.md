@@ -70,8 +70,8 @@ a fresh CRC (8 CPUs, 24 GB RAM, 120 GB disk, cluster monitoring enabled).
    oc apply -f install/gitops/base/observability-lab-base.yaml
    ```
 
-   Log in at `https://obs-console-obs-demo.<apps-domain>` as `admin` (password in Secret
-   `obs-demo-admin-creds`, namespace `obs-demo`).
+   Log in at `https://obs-console-obs-lab.<apps-domain>` as `admin` (password in Secret
+   `obs-lab-admin-creds`, namespace `obs-lab`). Each lab user gets the namespace `obs-usr-<name>`.
 
 2. **Operators for logging and tracing** (`observability-lab-operators`, cluster admin). Loki, Tempo
    and Red Hat build of OpenTelemetry operators, plus the RBAC that lets the Argo CD controller
@@ -121,8 +121,9 @@ Main chart values (`install/helm/values.yaml`):
 
 | Value | Default | Purpose |
 |---|---|---|
-| `applicationNamespace` | `obs-demo` | Namespace for the app |
-| `idpNamespace` | `obs-idp` | Namespace for Keycloak |
+| `applicationNamespace` | `obs-lab` | Namespace for the lab core: orchestrator, console, state, user-sync Job (and, for now, Keycloak) |
+| `userNamespacePrefix` | `obs-usr-` | User namespaces are `<prefix><username>`, found by the label `observability-demo-framework=users` |
+| `idpNamespace` | `obs-idp` | Namespace for Keycloak (created, still empty: Keycloak moves there next) |
 | `images.registry` | _(empty)_ | Registry for app images. Empty means the in-cluster registry (`image-registry.openshift-image-registry.svc:5000/<applicationNamespace>`). Set it, e.g. `quay.io/<org>`, to use pre-built images. |
 | `images.{frontend,backend}.tag` | `latest` | Image tags |
 
@@ -161,11 +162,11 @@ branch, once at install time and then only when you start a build (no build trig
 
    ```bash
    # Change merged to main, or a pushed commit
-   oc start-build obs-client-dotnet -n obs-demo --follow
-   oc start-build obs-client-dotnet -n obs-demo --commit=<sha> --follow
+   oc start-build obs-client-dotnet -n obs-lab --follow
+   oc start-build obs-client-dotnet -n obs-lab --commit=<sha> --follow
 
    # Change committed locally only (no push needed): uploads that commit instead of the Git source
-   oc start-build obs-client-dotnet -n obs-demo --from-repo=. --commit=HEAD --follow
+   oc start-build obs-client-dotnet -n obs-lab --from-repo=. --commit=HEAD --follow
    ```
 
 2. **Rollout is automatic.** The Deployments carry `image.openshift.io/triggers` annotations on
@@ -182,7 +183,7 @@ branch, once at install time and then only when you start a build (no build trig
    restart by hand:
 
    ```bash
-   oc rollout restart deployment/obs-console -n obs-demo
+   oc rollout restart deployment/obs-console -n obs-lab
    for ns in $(oc get ns -l observability-demo-framework=users -o name | cut -d/ -f2); do
      oc rollout restart deployment -n "$ns" -l observability-demo-framework=agent
    done

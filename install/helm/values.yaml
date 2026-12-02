@@ -1,5 +1,8 @@
-applicationNamespace: obs-demo
+# Lab core: orchestrator, console, state, user-sync Job (and Keycloak until it moves to idpNamespace).
+applicationNamespace: obs-lab
 idpNamespace: obs-idp
+# User namespaces are <userNamespacePrefix><username>, labelled observability-demo-framework=users.
+userNamespacePrefix: obs-usr-
 
 jobKeycloakCertServiceAccount: job-keycloak-cert-generator-sa
 jobBuildImagesServiceAccount: build-image-sa

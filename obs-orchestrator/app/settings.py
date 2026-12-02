@@ -42,8 +42,8 @@ class Settings(BaseSettings):
     app_namespace: Optional[str] = None
     """Namespace of the lab core (orchestrator, users ConfigMap, sync Job, `idp-data`).
     Unset: the namespace the orchestrator runs in (service account, or kube context locally)."""
-    user_namespace_prefix: Optional[str] = None
-    """User namespaces are `<prefix><username>`. Unset: `<app_namespace>-`."""
+    user_namespace_prefix: str = "obs-usr-"
+    """User namespaces are `<prefix><username>` (labelled `observability-demo-framework=users`)."""
     image_registry: str = INTERNAL_REGISTRY
     image_namespace: Optional[str] = None
     """Registry namespace/organisation of the agent and sync-users images. Unset: app_namespace."""
@@ -96,8 +96,7 @@ class NamespaceLayout:
 
     @property
     def user_namespace_prefix(self) -> str:
-        prefix = self._settings.user_namespace_prefix
-        return prefix if prefix is not None else f"{self.app_namespace}-"
+        return self._settings.user_namespace_prefix
 
     def user_namespace(self, username: str) -> str:
         return f"{self.user_namespace_prefix}{username}"
