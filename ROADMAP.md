@@ -195,7 +195,7 @@ UI validator).
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack
   work on fresh clusters.
-- Logging and tracing stack as a Helm chart (`install/gitops/opentelemetry/chart`) with one
+- Logging and tracing stack as a Helm chart (`install/gitops/opentelemetry/chart`, PR #113) with one
   Application per platform for the LokiStack StorageClass, checked by a Sync hook.
 - Bootstrap Jobs are Argo CD Sync hooks; `bootstrap-keycloak-idp` keeps a valid CA and re-applies
   `keycloak-route-ca-secret`.
