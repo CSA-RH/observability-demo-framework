@@ -132,6 +132,8 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ### Maintenance
 
+- [ ] Sync playbook: deleting the last user leaves their namespace and Keycloak account (the user
+      block is skipped for an empty list).
 - [ ] Dismiss the `deepmerge` Dependabot alert (Jest config merging, dev-only, no patched release).
 - [ ] Console image: `npm ci` instead of `npm install`; pin `ubi9/nginx-124` so Dependabot tracks it.
 
@@ -202,7 +204,7 @@ UI validator).
   user's agents (Argo CD ignores the triggered image field).
 - Namespace split step 2 (breaking): the lab core in `obs-lab` (`applicationNamespace`), users in
   `obs-usr-<name>` (`userNamespacePrefix`, no longer derived from the app namespace), Keycloak
-  group `obs-lab-users`, admin Secret `obs-lab-admin-creds`.
+  group `obs-lab-users`, admin Secret `obs-lab-admin-creds` (PR #115).
 
 **Security and dependencies (Nov 2026)** (PRs #86-#89, #101, #102).
 - `python-jose` -> PyJWT; Node client `axios` fixed, lockfile committed, CI audits runtime deps.
