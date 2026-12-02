@@ -161,12 +161,3 @@ def route_url(custom_api, namespace: str, selector: str) -> str | None:
         scheme = "https" if spec.get("tls") else "http"
         return f"{scheme}://{spec.get('host')}"
     return None
-
-
-def namespace_label(core_api, namespace: str, key: str) -> str | None:
-    try:
-        labels = core_api.read_namespace(name=namespace).metadata.labels or {}
-    except ApiException as e:
-        log.error(f"Error reading namespace '{namespace}': {e}")
-        return None
-    return labels.get(key)

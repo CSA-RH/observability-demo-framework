@@ -8,16 +8,23 @@ URL = f"/api/v1/users/{TEST_USER}/simulation/alerts"
 METRIC_ALERT = {
     "scope": "metricAgent",
     "severity": "warning",
-    "observabilityStack": "coo",
     "definition": {"agent": "fabrice-olinga", "metric": "orders", "expression": "≥", "value": 10},
 }
 CUSTOM_ALERT = {
     "name": "HighLatency",
     "scope": "custom",
     "severity": "critical",
-    "observabilityStack": "user-workload",
     "definition": {"evaluation": "1m", "expression": "latency > 1", "summary": "Too slow"},
 }
+
+
+def save_simulation(monitoring_type):
+    deps.simulations.save(TEST_USER, {"agents": [], "layout": [], "monitoringType": monitoring_type})
+
+
+@pytest.fixture(autouse=True)
+def coo_simulation(client):
+    save_simulation("coo")
 
 
 def test_create_metric_alert_builds_cluster_resource(client, monkeypatch):
@@ -40,6 +47,24 @@ def test_create_metric_alert_builds_cluster_resource(client, monkeypatch):
         'orders{job="fabrice-olinga"}>=10',
         "Alert fabrice-olinga_orders_TooHigh TooHigh on fabrice-olinga",
     )]
+
+
+def test_alert_uses_the_simulation_monitoring_type(client, monkeypatch):
+    save_simulation("user-workload")
+    calls = []
+    monkeypatch.setattr(deps.monitoring, "create_alert", lambda *args: calls.append(args) or "ok")
+    assert client.post(URL, json=CUSTOM_ALERT).status_code == 200
+    assert calls[0][1] == "user-workload"
+
+
+def test_alert_without_simulation_is_404(client, monkeypatch):
+    deps.simulations.delete(TEST_USER)
+    calls = []
+    monkeypatch.setattr(deps.monitoring, "create_alert", lambda *args: calls.append(args) or "ok")
+    response = client.post(URL, json=CUSTOM_ALERT)
+    assert response.status_code == 404
+    assert response.json()["message"] == "Simulation not found"
+    assert calls == []
 
 
 def test_create_custom_alert(client):
@@ -103,7 +128,6 @@ def test_delete_alert_reports_cluster_errors(client, monkeypatch):
     "payload",
     [
         pytest.param({**METRIC_ALERT, "scope": "nope"}, id="unknown-scope"),
-        pytest.param({k: v for k, v in METRIC_ALERT.items() if k != "observabilityStack"}, id="missing-stack"),
         pytest.param({**METRIC_ALERT, "definition": {"agent": "a", "metric": "m"}}, id="metric-definition-incomplete"),
         pytest.param({k: v for k, v in CUSTOM_ALERT.items() if k != "name"}, id="custom-without-name"),
         pytest.param({**CUSTOM_ALERT, "definition": {"expression": "up == 0"}}, id="custom-without-summary"),

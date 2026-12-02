@@ -139,12 +139,20 @@ export function getAlertRulesAddress() {
     return globalRootConsole + "/monitoring/alertrules?rowFilter-alerting-rule-source=user"
 }
 
-export function getObserveLinkForMetric(metric, job, user) {
-    if (user.monitoringType == "user-workload"){
+// Monitoring types a simulation can use. `user-workload` needs user workload monitoring enabled
+// in openshift-monitoring/cluster-monitoring-config.
+export const MONITORING_TYPES = [
+    { value: "coo", label: "COO (MonitoringStack in the user namespace)" },
+    { value: "user-workload", label: "User workload monitoring (platform Prometheus)" },
+];
+export const DEFAULT_MONITORING_TYPE = "coo";
+
+export function getObserveLinkForMetric(metric, job, username, monitoringType) {
+    if (monitoringType == "user-workload"){
         return `${globalRootConsole}/monitoring/query-browser?query0=${metric}%7Bjob%3D"${job}"%7D`
     }
-    if (user.monitoringType == "coo") {
-        return `https://prometheus-${user.username}-${getUserNamespace(user.username)}${getClusterSuffix()}/query?g0.expr=${metric}%7Bjob%3D"${job}"%7D&g0.tab=graph`
+    if (monitoringType == "coo") {
+        return `https://prometheus-${username}-${getUserNamespace(username)}${getClusterSuffix()}/query?g0.expr=${metric}%7Bjob%3D"${job}"%7D&g0.tab=graph`
     }
     return "#"
 }

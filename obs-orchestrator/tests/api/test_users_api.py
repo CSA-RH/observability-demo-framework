@@ -4,8 +4,8 @@ import dependencies as deps
 from conftest import wait_for_operation
 
 
-def create_user(client, username="abc", monitoring_type="coo"):
-    response = client.post("/api/v1/users", json={"username": username, "monitoringType": monitoring_type})
+def create_user(client, username="abc"):
+    response = client.post("/api/v1/users", json={"username": username})
     assert response.status_code == 202
     return response.json()
 
@@ -24,7 +24,7 @@ def test_create_user_is_async_and_persists(admin_client):
     assert operation["status"] == "succeeded"
     assert operation["type"] == "user-create"
     assert operation["metadata"]["username"] == "abc"
-    assert admin_client.get("/api/v1/users").json() == [{"username": "abc", "monitoringType": "coo"}]
+    assert admin_client.get("/api/v1/users").json() == [{"username": "abc"}]
 
 
 @pytest.mark.parametrize("payload", [{"username": "ab"}, {"username": "Bad_Name"}, {"username": "admin"}])
@@ -51,7 +51,7 @@ def test_create_duplicate_user_is_rejected(admin_client):
     assert len(admin_client.get("/api/v1/users").json()) == 1
 
 
-@pytest.mark.parametrize("payload", [{}, {"username": 42}, {"monitoringType": "coo"}])
+@pytest.mark.parametrize("payload", [{}, {"username": 42}, {"password": "x"}])
 def test_create_user_with_missing_or_mistyped_username_is_422(admin_client, payload):
     response = admin_client.post("/api/v1/users", json=payload)
     assert response.status_code == 422

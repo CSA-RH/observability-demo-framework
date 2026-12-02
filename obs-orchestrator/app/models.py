@@ -17,18 +17,18 @@ class Payload(BaseModel):
         return self.model_dump(exclude_unset=True)
 
 
+MonitoringType = Literal["coo", "user-workload"]
+
+
 class UserCreate(Payload):
     username: str
-    monitoringType: Optional[str] = None
-
-
-class SimulationUser(Payload):
-    monitoringType: str
 
 
 class SimulationCreate(Payload):
     agents: List[Dict[str, Any]]
-    user: SimulationUser
+    # Chosen per simulation: COO (a MonitoringStack in the user namespace) or the platform's user
+    # workload monitoring (needs `enableUserWorkload` in cluster-monitoring-config).
+    monitoringType: MonitoringType
 
 
 class AgentKick(Payload):
@@ -45,7 +45,6 @@ class AgentMetric(Payload):
 class AlertCreate(Payload):
     scope: Literal["metricAgent", "custom"]
     severity: str
-    observabilityStack: str
     definition: Dict[str, Any]
     name: Optional[str] = None
 

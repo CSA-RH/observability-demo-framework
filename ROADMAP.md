@@ -108,9 +108,6 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ### Phase 2 - Modular monolith
 
-- [ ] **Monitoring type per simulation** instead of per user (`AdminPage.jsx`, `ApiHelper.js`,
-      `AgentInfo.jsx`, `AlertManagement.jsx`, `SimulationPage.jsx`, `operation_tasks.py`, the
-      `observability-stack` namespace label). Ships with namespace split step 2.
 - [ ] **API contract:** response models in the OpenAPI spec and a common contract for `obs-clients`
       (discovery, capabilities). Align the agent payload (`dns` on OpenShift, `ip` in the mock).
 
@@ -191,6 +188,9 @@ UI validator).
   `realm_access.roles`); every other authenticated user is a user, with no role needed. User
   management is admin-only, `/users/{user_id}/...` is that user or an admin (403), operations are
   visible to their owner or an admin (404), and admin views no longer depend on the username.
+- Monitoring type (`coo` / `user-workload`) chosen per simulation and stored with it, not per user;
+  alerts use the simulation's stack and deletes clean both API groups (no namespace label).
+  Part of the breaking release (PR #114).
 
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack

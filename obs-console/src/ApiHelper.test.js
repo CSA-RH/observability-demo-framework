@@ -51,13 +51,13 @@ describe('console links', () => {
     });
 
     it('builds metric links per monitoring stack', () => {
-        expect(getObserveLinkForMetric('orders', 'cook', { monitoringType: 'user-workload' })).toBe(
+        expect(getObserveLinkForMetric('orders', 'cook', 'abc', 'user-workload')).toBe(
             'https://console.example.com/monitoring/query-browser?query0=orders%7Bjob%3D"cook"%7D',
         );
-        expect(getObserveLinkForMetric('orders', 'cook', { monitoringType: 'coo', username: 'abc' })).toBe(
+        expect(getObserveLinkForMetric('orders', 'cook', 'abc', 'coo')).toBe(
             'https://prometheus-abc-obs-demo-abc.apps.example.com/query?g0.expr=orders%7Bjob%3D"cook"%7D&g0.tab=graph',
         );
-        expect(getObserveLinkForMetric('orders', 'cook', { monitoringType: 'other' })).toBe('#');
+        expect(getObserveLinkForMetric('orders', 'cook', 'abc', undefined)).toBe('#');
     });
 
     it('derives the Prometheus route from the API cluster suffix', () => {

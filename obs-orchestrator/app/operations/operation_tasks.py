@@ -73,7 +73,7 @@ async def run_simulation_create(operations: OperationStore, simulations: Simulat
             simulations.create_resources,
             user_id,
             payload["agents"],
-            payload["user"]["monitoringType"],
+            payload["monitoringType"],
         )
         simulations.save(user_id, payload)
         operations.update(operation_id, status="succeeded", result=json_agents)

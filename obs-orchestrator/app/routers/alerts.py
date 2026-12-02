@@ -23,7 +23,11 @@ async def create_alert(user_id: str, alert: AlertCreate, current_user: CurrentUs
     scope = payload['scope']
     severity = payload['severity']
     definition= payload['definition']
-    stack = payload['observabilityStack']
+    # The rule goes to the API group of the simulation's monitoring stack.
+    simulation = deps.simulations.get(user_id)
+    if not simulation:
+        raise HTTPException(status_code=404, detail="Simulation not found")
+    stack = simulation.get("monitoringType")
     log.info("Alert information: ")
     log.info(f" - Stack: {stack}")
     log.info(f" - Alert scope: {scope}.")
