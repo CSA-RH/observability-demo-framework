@@ -190,7 +190,7 @@ UI validator).
   visible to their owner or an admin (404), and admin views no longer depend on the username.
 - Monitoring type (`coo` / `user-workload`) chosen per simulation and stored with it, not per user;
   alerts use the simulation's stack and deletes clean both API groups (no namespace label).
-  Part of the breaking release.
+  Part of the breaking release (PR #114).
 
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack
