@@ -102,8 +102,11 @@ a fresh CRC (8 CPUs, 24 GB RAM, 120 GB disk, cluster monitoring enabled).
    ```
 
    If the class does not exist, the sync stops before the LokiStack is created and
-   `oc -n obs-loki logs job/loki-storageclass-check` lists the available ones. Choose it at install
-   time: changing it later recreates the LokiStack PVCs (stored logs are lost).
+   `oc -n obs-loki logs job/loki-storageclass-check` lists the available ones. Fix
+   `loki.storageClassName` (Argo CD UI, App Details > Parameters, or re-apply the file), then
+   **Terminate** the running sync and **Sync** again: until its retries run out (about an hour),
+   Argo CD keeps retrying with the old value. Choose it at install time: changing it later recreates
+   the LokiStack PVCs (stored logs are lost).
 
    Argo CD has no health check for LokiStack, so check its `Ready` condition directly:
    `oc get lokistack loki -n obs-loki -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'`.
