@@ -15,10 +15,7 @@ const AdminPage = () => {
   const [error, setError] = useState("");
   const [users, setUsers] = useState([]);
   const { keycloak, initialized } = useKeycloak();
-  const [newUserData, setNewUserData] = useState({
-    username: "",
-    monitoringType: "coo",
-  });
+  const [newUserData, setNewUserData] = useState({ username: "" });
   const { showLoading, hideLoading } = useLoading();
 
   const formatOperationMessage = (operation) => {
@@ -163,10 +160,7 @@ const AdminPage = () => {
         };
         showLoading('Submitting user creation...');
         await postUser(userToCreate);
-        setNewUserData({
-          username: "",
-          monitoringType: "coo"
-        });
+        setNewUserData({ username: "" });
         await fetchUsers();
         eventBus.dispatchEvent(new Event(USERS_UPDATED_EVENT));
       } else if (modalType === 'delete') {
@@ -181,7 +175,7 @@ const AdminPage = () => {
       setError(`Error: ${error.message}`);
     } finally {      
       hideLoading();
-      setNewUserData({ username: "", monitoringType: "coo" })
+      setNewUserData({ username: "" })
     }
   };
 
@@ -245,7 +239,6 @@ const AdminPage = () => {
                 <thead>
                   <tr>
                     <th>User</th>
-                    <th >Observability technology</th>
                     <th className="w-25">Password</th>
                     <th>Action</th>
                   </tr>
@@ -256,9 +249,6 @@ const AdminPage = () => {
                       <td>
                         <div className="label">{mapping.username}
                         </div>
-                      </td>
-                      <td>
-                        <code>{mapping.monitoringType}</code>
                       </td>
                       <PasswordCell password={mapping.password} />
                       <td>
@@ -280,19 +270,6 @@ const AdminPage = () => {
                         className="form-control"
                         style={{ width: "180px", textAlign: 'center' }}
                       />
-                    </td>
-                    <td>
-                      <select
-                        className="form-select"
-                        id="monitoringType"
-                        name="monitoringType"
-                        value={newUserData.monitoringType}
-                        onChange={handleInputChange}
-                      >
-                        <option value="user-workload">User Workload</option>
-                        <option value="coo">COO</option>
-                        {/*<option value="mesh">Mesh</option>*/}
-                      </select>
                     </td>
                     <td>
                     </td>

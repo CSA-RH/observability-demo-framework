@@ -116,7 +116,7 @@ def test_user_delete_restores_previous_users_on_failure(connector_kwargs):
 def test_simulation_create_stores_result_and_saves_payload():
     connector = FakeServices()
     op = connector.create("simulation-create")
-    payload = {"agents": [{"id": "a"}], "user": {"monitoringType": "coo"}}
+    payload = {"agents": [{"id": "a"}], "monitoringType": "coo"}
     run(run_simulation_create(connector, connector, op, "abc", payload))
     operation = connector.get_operation(op)
     assert operation["status"] == "succeeded"
@@ -128,7 +128,7 @@ def test_simulation_create_failure_is_recorded_and_nothing_saved():
     connector = FakeServices()
     connector.fail_create = True
     op = connector.create("simulation-create")
-    run(run_simulation_create(connector, connector, op, "abc", {"agents": [], "user": {"monitoringType": "coo"}}))
+    run(run_simulation_create(connector, connector, op, "abc", {"agents": [], "monitoringType": "coo"}))
     assert connector.get_operation(op)["status"] == "failed"
     assert connector.get_operation(op)["error"] == "quota exceeded"
     assert connector.saved_simulation is None

@@ -23,7 +23,7 @@ AGENTS = [
 
 @pytest.fixture
 def make_services(monkeypatch):
-    def factory(stack="user-workload", **env):
+    def factory(**env):
         for name in ("APP_NAMESPACE", "USER_NAMESPACE_PREFIX", "IMAGE_REGISTRY", "IMAGE_NAMESPACE",
                      "KEYCLOAK_ISSUER", "HOSTNAME"):
             monkeypatch.delenv(name, raising=False)
@@ -36,7 +36,8 @@ def make_services(monkeypatch):
         for service in (services.tenants, services.simulations):
             service._poll_interval = 0
         user_namespace = services.simulations._layout.user_namespace(USER)
-        apis.core.add_namespace(user_namespace, {"observability-stack": stack})
+        # Users namespaces carry no monitoring label: the stack is chosen per simulation.
+        apis.core.add_namespace(user_namespace, {"observability-demo-framework": "users"})
         return services, apis, user_namespace
     return factory
 
@@ -169,7 +170,7 @@ def test_create_user_workload_simulation(make_services):
 
 
 def test_create_coo_simulation(make_services):
-    services, apis, ns = make_services(stack="coo")
+    services, apis, ns = make_services()
     services.simulations.create_resources(USER, agents(), "coo")
 
     (stack,) = apis.custom.store(COO_GROUP, "monitoringstacks").list(ns)
@@ -239,7 +240,7 @@ def test_secret_without_simulation_key_is_an_error(make_services):
 
 @pytest.mark.parametrize("stack", ["user-workload", "coo"])
 def test_delete_simulation_removes_everything(make_services, stack):
-    services, apis, ns = make_services(stack=stack)
+    services, apis, ns = make_services()
     services.simulations.create_resources(USER, agents(), stack)
     services.simulations.save(USER, {"agents": agents()})
     services.monitoring.create_alert(USER, stack, "rule-1", "High", "critical", "g", "up == 0", "s")
@@ -257,15 +258,30 @@ def test_delete_simulation_removes_everything(make_services, stack):
 
 
 def test_delete_empty_simulation_is_a_no_op(make_services):
-    services, _, _ = make_services(stack="coo")
+    services, _, _ = make_services()
     services.simulations.delete(USER)  # no MonitoringStack, Routes, Secret or alerts: nothing raises
+
+
+def test_delete_skips_a_monitoring_api_group_that_is_not_installed(make_services, monkeypatch):
+    services, apis, ns = make_services()
+    services.simulations.create_resources(USER, agents(), "coo")
+    real_list = apis.custom.list_namespaced_custom_object
+
+    def list_without_uwm(group, *args, **kwargs):
+        if group == UWM_GROUP:
+            raise ApiException(status=404, reason="the server could not find the requested resource")
+        return real_list(group, *args, **kwargs)
+
+    monkeypatch.setattr(apis.custom, "list_namespaced_custom_object", list_without_uwm)
+    services.simulations.delete(USER)
+    assert apis.custom.store(COO_GROUP, "servicemonitors").names(ns) == []
 
 
 # --- alerts ---------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("stack, group", [("user-workload", UWM_GROUP), ("coo", COO_GROUP)])
 def test_alert_lifecycle(make_services, stack, group):
-    services, apis, ns = make_services(stack=stack)
+    services, apis, ns = make_services()
     monitoring = services.monitoring
     assert monitoring.create_alert(USER, stack, "rule-1", "High", "critical", "grp", "up == 0", "down") == {"success": True}
     rule = apis.custom.store(group, "prometheusrules").get(ns, "rule-1")

@@ -8,13 +8,12 @@ OTHER_USER = "someone"
 SIMULATION = {
     "agents": [{"id": "waiter-duda", "type": "waiter"}],
     "layout": [],
-    "user": {"username": TEST_USER, "monitoringType": "coo"},
+    "monitoringType": "coo",
 }
 CUSTOM_ALERT = {
     "name": "HighLatency",
     "scope": "custom",
     "severity": "critical",
-    "observabilityStack": "coo",
     "definition": {"evaluation": "1m", "expression": "latency > 1", "summary": "Too slow"},
 }
 METRIC = {"id": "waiter-duda", "metric": {"name": "m", "value": 1}}
@@ -43,7 +42,7 @@ def call(client, method, path, body):
 
 @pytest.mark.parametrize("method, path, body", [
     ("get", "/api/v1/users", None),
-    ("post", "/api/v1/users", {"username": "abc", "monitoringType": "coo"}),
+    ("post", "/api/v1/users", {"username": "abc"}),
     ("delete", f"/api/v1/users/{TEST_USER}", None),
 ])
 def test_regular_user_cannot_manage_users(client, method, path, body):

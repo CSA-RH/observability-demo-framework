@@ -93,7 +93,6 @@ const AlertManagement = ({ alerts, user, onAlertsUpdated }) => {
 
         const newAlert = {
             name: formData.name,
-            observabilityStack: user?.monitoringType,
             scope: "custom",
             severity: formData.severity,
             definition: {

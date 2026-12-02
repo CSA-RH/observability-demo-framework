@@ -4,7 +4,7 @@ import MetricAlertCreator from './MetricAlertCreator.jsx';
 import { useKeycloak } from "@react-keycloak/web";
 import { notifySuccess, notifyError } from '../services/NotificationService';
 
-const AgentInfo = ({ agent, user, onAgentUpdated }) => {
+const AgentInfo = ({ agent, user, monitoringType, onAgentUpdated }) => {
 
     const allAlertOperators = ["<", "≤", "=", "≠", "≥", ">"]
 
@@ -206,7 +206,6 @@ const AgentInfo = ({ agent, user, onAgentUpdated }) => {
 
         const newAlertDefinition = {
             scope: "metricAgent",
-            observabilityStack: user?.monitoringType,
             severity: severity,
             definition: {
                 agent: agent.id,
@@ -252,7 +251,7 @@ const AgentInfo = ({ agent, user, onAgentUpdated }) => {
                                             className={`${metricAlertSelected === metric.name ? 'table-active' : ''}`}>
                                             <td>
                                                 <a key={index} className="label"
-                                                    href={ApiHelper.getObserveLinkForMetric(metric.name, agent.id, user)}
+                                                    href={ApiHelper.getObserveLinkForMetric(metric.name, agent.id, user?.username, monitoringType)}
                                                     target="_blank" rel="noopener noreferrer">{metric.name} <i className="fas fa-external-link-alt"></i></a>
                                             </td>
                                             <td>

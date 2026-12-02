@@ -4,7 +4,7 @@ import { useKeycloak } from "@react-keycloak/web";
 import { notifySuccess, notifyError } from '../services/NotificationService';
 import { useLoading } from '../context/LoadingContext';
 
-const SimulationManagement = ({ simulationLoaded, simulation, onSimulationCreated, onSimulationReset }) => {
+const SimulationManagement = ({ userId, simulationLoaded, simulation, onSimulationCreated, onSimulationReset }) => {
     const [isCreateDisabled, setIsCreateDisabled] = useState(true);
     const [isResetDisabled, setIsResetDisabled] = useState(true);
     const { showLoading, hideLoading } = useLoading();
@@ -24,7 +24,7 @@ const SimulationManagement = ({ simulationLoaded, simulation, onSimulationCreate
     const handleCreate = async () => {
         showLoading('Submitting simulation...');
         try {
-            const response = await fetch(ApiHelper.getSimulationUrl(simulation?.user?.username), {
+            const response = await fetch(ApiHelper.getSimulationUrl(userId), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -58,7 +58,7 @@ const SimulationManagement = ({ simulationLoaded, simulation, onSimulationCreate
         showLoading('Submitting simulation reset...');
         try {
             if (simulationLoaded) {
-                const response = await fetch(ApiHelper.getSimulationUrl(simulation?.user?.username), {
+                const response = await fetch(ApiHelper.getSimulationUrl(userId), {
                     method: 'DELETE',
                     headers: {
                         'Content-Type': 'application/json',

@@ -11,7 +11,7 @@ SIMULATION = {
         {"id": "waiter-duda", "type": "waiter"},
     ],
     "layout": [{"group": "nodes", "data": {"id": "customer-fabrice-olinga"}}],
-    "user": {"username": USER, "monitoringType": "coo"},
+    "monitoringType": "coo",
 }
 
 
@@ -49,9 +49,10 @@ def test_get_simulation_after_create(client):
 @pytest.mark.parametrize(
     "payload",
     [
-        pytest.param({"agents": []}, id="missing-user"),
-        pytest.param({"agents": [], "user": {"username": USER}}, id="missing-monitoring-type"),
-        pytest.param({"agents": "nope", "user": {"monitoringType": "coo"}}, id="agents-not-a-list"),
+        pytest.param({"agents": []}, id="missing-monitoring-type"),
+        pytest.param({"agents": [], "user": {"monitoringType": "coo"}}, id="monitoring-type-only-on-user"),
+        pytest.param({"agents": [], "monitoringType": "prometheus"}, id="unknown-monitoring-type"),
+        pytest.param({"agents": "nope", "monitoringType": "coo"}, id="agents-not-a-list"),
     ],
 )
 def test_create_simulation_with_malformed_payload_is_rejected(client, payload):
@@ -93,7 +94,6 @@ def test_get_simulation_merges_metrics_and_their_alerts(client):
         json={
             "scope": "metricAgent",
             "severity": "warning",
-            "observabilityStack": "coo",
             "definition": {"agent": agent, "metric": "orders", "expression": ">", "value": 10},
         },
     )
@@ -103,7 +103,6 @@ def test_get_simulation_merges_metrics_and_their_alerts(client):
         json={
             "scope": "metricAgent",
             "severity": "warning",
-            "observabilityStack": "coo",
             "definition": {"agent": "ghost", "metric": "orders", "expression": ">", "value": 1},
         },
     )
@@ -133,9 +132,9 @@ def test_kick_with_missing_fields_is_a_validation_error(client):
 
 
 def test_simulation_payload_is_stored_as_sent(client):
-    """Extra fields (layout, user.username, agent details) are not dropped by the request model."""
+    """Extra fields (layout, agent details) are not dropped by the request model."""
     create_simulation(client)
     stored = deps.simulations.get(USER)
     assert stored["layout"] == SIMULATION["layout"]
-    assert stored["user"] == SIMULATION["user"]
+    assert stored["monitoringType"] == "coo"
     assert stored["agents"][0]["nextHop"] == ["waiter-duda"]

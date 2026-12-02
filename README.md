@@ -193,6 +193,10 @@ branch, once at install time and then only when you start a build (no build trig
 A simulation is a small restaurant: **customers**, **waiters** and **cooks** are agent pods
 connected on the canvas.
 
+- **Monitoring**: each simulation picks where its metrics go when it is created: **COO** (a
+  `MonitoringStack` in the user namespace, with its own Prometheus and Alertmanager routes) or
+  **user workload monitoring** (the platform Prometheus, in **Observe > Metrics**). Reset the
+  simulation to change it.
 - **Model** communication paths between agents on the canvas.
 - **Metrics**: create and update custom Prometheus gauges per agent.
 - **Alerts**: define PrometheusRule alerts on those metrics.

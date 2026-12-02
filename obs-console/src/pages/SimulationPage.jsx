@@ -28,6 +28,8 @@ const SimulationPage = ({ selectedUser }) => {
   const [simulationLoaded, setSimulationLoaded] = useState(false);
   const { keycloak, initialized } = useKeycloak();
   const [currentNamespaceLoaded, setCurrentNamespaceLoaded] = useState("");
+  // Chosen when the simulation is created; read from the stored simulation afterwards.
+  const [monitoringType, setMonitoringType] = useState(ApiHelper.DEFAULT_MONITORING_TYPE);
 
 
   const agentsRef = useRef([]);
@@ -57,6 +59,7 @@ const SimulationPage = ({ selectedUser }) => {
     setSimulationLoaded(false);
     // Set agent type to first one
     setSelectedAgentType(agentTypes[0]);
+    setMonitoringType(ApiHelper.DEFAULT_MONITORING_TYPE);
   }
 
   // Selected from layout canvas
@@ -180,11 +183,13 @@ const SimulationPage = ({ selectedUser }) => {
           setAgents([]);
           setLayout([]);
           setSimulationLoaded(false)
+          setMonitoringType(ApiHelper.DEFAULT_MONITORING_TYPE);
         }
         else {          
           const simulation_json = await requestResponse.json();
           setAgents(simulation_json.agents);
           setLayout(simulation_json.layout);
+          setMonitoringType(simulation_json.monitoringType);
           setSimulationLoaded(simulation_json.layout.length)
           setCurrentNamespaceLoaded(selectedUser?.username);
           setSelectedAgent(null);
@@ -202,11 +207,26 @@ const SimulationPage = ({ selectedUser }) => {
     <div className="container">      
       <div className="row">
         <div className="col-12">
-          <h2>Communications<code>[{selectedUser?.monitoringType}]</code> {selectedUser?.monitoringType == "coo"  && (<a  href={ApiHelper.getPrometheusRoute(selectedUser?.username)}
+          <h2>Communications{simulationLoaded && (<code>[{monitoringType}]</code>)} {simulationLoaded && monitoringType == "coo"  && (<a  href={ApiHelper.getPrometheusRoute(selectedUser?.username)}
                                         target="_blank" rel="noopener noreferrer">
                                         <img src="/prometheus.svg" className="nav-icon-svg" style={{ height: "40px", width: "auto", verticalAlign: "middle" }}
                                             alt="Logging" />
                                     </a>)}</h2>
+          {!simulationLoaded && (
+            <div className="d-flex align-items-center mb-2">
+              <label htmlFor="monitoringType" className="me-2 text-nowrap">Monitoring</label>
+              <select
+                className="form-select w-auto"
+                id="monitoringType"
+                value={monitoringType}
+                onChange={(e) => setMonitoringType(e.target.value)}
+              >
+                {ApiHelper.MONITORING_TYPES.map((type) => (
+                  <option key={type.value} value={type.value}>{type.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
           {!simulationLoaded && (
             <AgentTypePicker
               nodeTypes={agentTypes}
@@ -222,8 +242,9 @@ const SimulationPage = ({ selectedUser }) => {
             nodeType={selectedAgenType.type}
           />
           <SimulationManagement
+            userId={selectedUser?.username}
             simulationLoaded={simulationLoaded}
-            simulation={{ layout: layout, agents: agents, user: selectedUser}}
+            simulation={{ layout: layout, agents: agents, monitoringType: monitoringType }}
             onSimulationCreated={handleCreateSimulation}
             onSimulationReset={handleResetSimulation} />
         </div>
@@ -240,7 +261,7 @@ const SimulationPage = ({ selectedUser }) => {
                 onAgentSelected={onAgentSelected} />
             </div>
             <div className="col-12 col-xl-6 border rounded mt-3">
-              <AgentInfo agent={selectedAgent} user={selectedUser} onAgentUpdated={handleAgentUpdated} />
+              <AgentInfo agent={selectedAgent} user={selectedUser} monitoringType={monitoringType} onAgentUpdated={handleAgentUpdated} />
             </div>
           </div>
           <div className="row mt-3">

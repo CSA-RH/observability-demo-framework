@@ -5,7 +5,7 @@ from kubernetes.client.rest import ApiException  # type: ignore
 
 from services.interfaces import MonitoringService
 from services.openshift.kube import (
-    AGENT_SELECTOR, ConfigMapJson, KubeApis, create_route, delete_route, ignore_not_found, namespace_label,
+    AGENT_SELECTOR, ConfigMapJson, KubeApis, create_route, delete_route, ignore_not_found,
 )
 from settings import NamespaceLayout
 
@@ -14,8 +14,8 @@ log = logging.getLogger(__name__)
 ALERTS_CONFIGMAP = "obs-demo-fwk-alerts"
 COO_GROUP = "monitoring.rhobs"          # Cluster Observability Operator (per-user MonitoringStack)
 UWM_GROUP = "monitoring.coreos.com"     # Platform Prometheus operator (user workload monitoring)
-# Namespace label set by the sync playbook from the user's `monitoringType`.
-STACK_LABEL = "observability-stack"
+# The stack is chosen per simulation. Deletes don't need it: they clean both API groups.
+GROUPS = (COO_GROUP, UWM_GROUP)
 
 
 def api_group(stack: str | None) -> str:
@@ -29,9 +29,6 @@ class OpenShiftMonitoringService(MonitoringService):
         self._core = apis.core
         self._layout = layout
         self._store = ConfigMapJson(apis.core)
-
-    def _namespace_stack(self, namespace: str) -> str | None:
-        return namespace_label(self._core, namespace, STACK_LABEL)
 
     # --- metrics -------------------------------------------------------------------------------
 
@@ -90,26 +87,30 @@ class OpenShiftMonitoringService(MonitoringService):
 
     def delete_monitoring(self, user: str) -> None:
         namespace = self._layout.user_namespace(user)
-        stack = self._namespace_stack(namespace)
-        log.info(f"Observability stack: {stack}")
-        group = api_group(stack)
-        if stack == "coo":
-            name = f"monitoring-stack-{user}"
-            ignore_not_found(
-                lambda: self._custom.delete_namespaced_custom_object(
-                    group=COO_GROUP, version="v1alpha1", namespace=namespace, plural="monitoringstacks", name=name),
-                f"MonitoringStack '{name}'", namespace)
-            delete_route(self._custom, namespace, f"prometheus-{user}")
-            delete_route(self._custom, namespace, f"alertmanager-{user}")
+        name = f"monitoring-stack-{user}"
+        ignore_not_found(
+            lambda: self._custom.delete_namespaced_custom_object(
+                group=COO_GROUP, version="v1alpha1", namespace=namespace, plural="monitoringstacks", name=name),
+            f"MonitoringStack '{name}'", namespace)
+        delete_route(self._custom, namespace, f"prometheus-{user}")
+        delete_route(self._custom, namespace, f"alertmanager-{user}")
 
-        for plural in ("servicemonitors", "prometheusrules"):
-            objects = self._custom.list_namespaced_custom_object(
-                group=group, version="v1", namespace=namespace, plural=plural, label_selector=AGENT_SELECTOR)
-            for obj in objects.get("items", []):
-                name = obj["metadata"]["name"]
-                log.info(f"Deleting {plural}: {name}")
-                self._custom.delete_namespaced_custom_object(
-                    group=group, version="v1", namespace=namespace, plural=plural, name=name)
+        for group in GROUPS:
+            for plural in ("servicemonitors", "prometheusrules"):
+                try:
+                    objects = self._custom.list_namespaced_custom_object(
+                        group=group, version="v1", namespace=namespace, plural=plural, label_selector=AGENT_SELECTOR)
+                except ApiException as e:
+                    if e.status != 404:  # 404: the API group is not installed
+                        raise
+                    continue
+                for obj in objects.get("items", []):
+                    obj_name = obj["metadata"]["name"]
+                    log.info(f"Deleting {plural} [{group}]: {obj_name}")
+                    ignore_not_found(
+                        lambda: self._custom.delete_namespaced_custom_object(
+                            group=group, version="v1", namespace=namespace, plural=plural, name=obj_name),
+                        f"{plural} '{obj_name}' [{group}]", namespace)
 
         ignore_not_found(lambda: self._core.delete_namespaced_config_map(ALERTS_CONFIGMAP, namespace),
                          f"ConfigMap '{ALERTS_CONFIGMAP}'", namespace)
@@ -149,19 +150,21 @@ class OpenShiftMonitoringService(MonitoringService):
             return None
 
     def delete_alert(self, user: str, alert_name: str) -> Dict[str, Any]:
+        """The rule is in the API group of the simulation's stack; try both."""
         namespace = self._layout.user_namespace(user)
-        # COO users' rules live in monitoring.rhobs (previously always deleted from monitoring.coreos.com).
-        group = api_group(self._namespace_stack(namespace))
-        try:
-            self._custom.delete_namespaced_custom_object(
-                group=group, version="v1", namespace=namespace, plural="prometheusrules", name=alert_name)
-            return {"success": True}
-        except ApiException as e:
-            if e.status == 404:
-                log.warning(f"PrometheusRule '{alert_name}' not found in namespace '{namespace}'.")
-            else:
-                log.error(f"Failed to delete PrometheusRule '{alert_name}': {e}")
-            return {"success": False, "error": e}
+        not_found = None
+        for group in GROUPS:
+            try:
+                self._custom.delete_namespaced_custom_object(
+                    group=group, version="v1", namespace=namespace, plural="prometheusrules", name=alert_name)
+                return {"success": True}
+            except ApiException as e:
+                if e.status != 404:
+                    log.error(f"Failed to delete PrometheusRule '{alert_name}' [{group}]: {e}")
+                    return {"success": False, "error": e}
+                not_found = e
+        log.warning(f"PrometheusRule '{alert_name}' not found in namespace '{namespace}'.")
+        return {"success": False, "error": not_found}
 
     def save_alert_definition(self, user: str, alert: Dict[str, Any]) -> None:
         namespace = self._layout.user_namespace(user)
