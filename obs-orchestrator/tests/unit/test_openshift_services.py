@@ -27,7 +27,7 @@ def make_services(monkeypatch):
         for name in ("APP_NAMESPACE", "USER_NAMESPACE_PREFIX", "IMAGE_REGISTRY", "IMAGE_NAMESPACE",
                      "KEYCLOAK_ISSUER", "HOSTNAME"):
             monkeypatch.delenv(name, raising=False)
-        env.setdefault("APP_NAMESPACE", "obs-demo")
+        env.setdefault("APP_NAMESPACE", "obs-lab")
         for name, value in env.items():
             if value is not None:  # None: leave unset
                 monkeypatch.setenv(name, value)
@@ -63,33 +63,33 @@ def sync_job(apis, namespace):
     return container["image"], {e["name"]: e.get("value") for e in container["env"]}
 
 
-def test_default_layout_is_unchanged(make_services, monkeypatch, no_lease):
+def test_default_layout(make_services, monkeypatch, no_lease):
     # Without APP_NAMESPACE the app namespace is the orchestrator's own (service account file).
-    monkeypatch.setattr("services.openshift.kube.current_namespace", lambda: "obs-demo")
+    monkeypatch.setattr("services.openshift.kube.current_namespace", lambda: "obs-lab")
     services, apis, namespace = make_services(APP_NAMESPACE=None)
-    assert namespace == "obs-demo-abc"
+    assert namespace == "obs-usr-abc"
     services.simulations.create_resources(USER, agents(), "user-workload")
-    assert deployment_image(apis, namespace).startswith("image-registry.openshift-image-registry.svc:5000/obs-demo/")
+    assert deployment_image(apis, namespace).startswith("image-registry.openshift-image-registry.svc:5000/obs-lab/")
 
     assert services.tenants.sync_users() is True
-    image, env = sync_job(apis, "obs-demo")
-    assert image == "image-registry.openshift-image-registry.svc:5000/obs-demo/obs-sync-users"
-    assert env["APP_NAMESPACE"] == "obs-demo"
-    assert env["USER_NAMESPACE_PREFIX"] == "obs-demo-"
+    image, env = sync_job(apis, "obs-lab")
+    assert image == "image-registry.openshift-image-registry.svc:5000/obs-lab/obs-sync-users"
+    assert env["APP_NAMESPACE"] == "obs-lab"
+    assert env["USER_NAMESPACE_PREFIX"] == "obs-usr-"
 
 
 def test_configured_layout(make_services, no_lease):
-    services, apis, namespace = make_services(APP_NAMESPACE="obs-lab", USER_NAMESPACE_PREFIX="obs-usr-",
+    services, apis, namespace = make_services(APP_NAMESPACE="lab-core", USER_NAMESPACE_PREFIX="lab-u-",
                                               IMAGE_REGISTRY="quay.io", IMAGE_NAMESPACE="csa-rh")
-    assert namespace == "obs-usr-abc"
+    assert namespace == "lab-u-abc"
     services.simulations.create_resources(USER, agents(), "user-workload")
     assert deployment_image(apis, namespace).startswith("quay.io/csa-rh/")
 
     assert services.tenants.sync_users() is True
-    image, env = sync_job(apis, "obs-lab")
+    image, env = sync_job(apis, "lab-core")
     assert image == "quay.io/csa-rh/obs-sync-users"
-    assert env["APP_NAMESPACE"] == "obs-lab"
-    assert env["USER_NAMESPACE_PREFIX"] == "obs-usr-"
+    assert env["APP_NAMESPACE"] == "lab-core"
+    assert env["USER_NAMESPACE_PREFIX"] == "lab-u-"
 
 
 # --- tenants --------------------------------------------------------------------------------------
@@ -100,14 +100,14 @@ def test_users_round_trip_through_configmap(make_services):
     services.tenants.save_users([{"username": "abc"}])
     services.tenants.save_users([{"username": "abc"}, {"username": "def"}])
     assert services.tenants.get_users() == [{"username": "abc"}, {"username": "def"}]
-    configmap = apis.core.configmaps.get("obs-demo", "obs-demo-fwk-users")
+    configmap = apis.core.configmaps.get("obs-lab", "obs-demo-fwk-users")
     assert configmap["metadata"]["labels"] == {"observability-demo-framework": "storage"}
 
 
 def test_sync_skipped_only_for_local_keycloak(make_services):
     services, apis, _ = make_services(KEYCLOAK_ISSUER="https://localhost:8443/realms/csa")
     assert services.tenants.sync_users() is True
-    assert apis.batch.jobs.list("obs-demo") == []
+    assert apis.batch.jobs.list("obs-lab") == []
 
 
 @pytest.mark.parametrize("outcome, expected", [("Complete", True), ("Failed", False)])
@@ -132,7 +132,7 @@ def test_sync_runs_without_lock_when_lease_unavailable(make_services, monkeypatc
         raise error
     monkeypatch.setattr(tenants_module, "user_sync_lease", lease)
     assert services.tenants.sync_users() is True
-    assert len(apis.batch.jobs.list("obs-demo")) == 1
+    assert len(apis.batch.jobs.list("obs-lab")) == 1
 
 
 def test_sync_propagates_other_lease_errors(make_services, monkeypatch):
@@ -318,7 +318,7 @@ def test_operations_round_trip(make_services):
     operation = store.get(op)
     assert (operation["status"], operation["error"], operation["result"], operation["metadata"]) == \
         ("failed", "boom", [1], {"m": 1})
-    assert apis.core.configmaps.names("obs-demo") == ["obs-demo-fwk-operations"]
+    assert apis.core.configmaps.names("obs-lab") == ["obs-demo-fwk-operations"]
     with pytest.raises(KeyError):
         store.update("missing", status="running")
 
@@ -339,9 +339,9 @@ def test_cluster_info_for_user(make_services, monkeypatch):
     assert info["Connected"] is True
     assert info["Name"] == "mycluster"
     assert info["Namespace"] == ns
-    assert info["AppNamespace"] == "obs-demo"
-    assert info["UserNamespacePrefix"] == "obs-demo-"
-    assert info["apiLogsURL"].endswith("/k8s/ns/obs-demo/pods/obs-orchestrator-abc/logs")
+    assert info["AppNamespace"] == "obs-lab"
+    assert info["UserNamespacePrefix"] == "obs-usr-"
+    assert info["apiLogsURL"].endswith("/k8s/ns/obs-lab/pods/obs-orchestrator-abc/logs")
     assert info["Users"] == [{"username": "abc"}]
     assert info["JaegerUI"] is None and info["GrafanaURL"] is None
     assert services.tenants.get_users()[0]["password"] == "x"  # the registry is not modified
@@ -352,13 +352,13 @@ def test_cluster_info_for_admin_with_routes(make_services):
     add_console(apis)
     services.tenants.save_users([{"username": "abc", "password": "x"}])
     routes = apis.custom.store("route.openshift.io", "routes")
-    routes.create("obs-demo", {"metadata": {"name": "gw", "labels": {"app.kubernetes.io/component": "gateway"}},
+    routes.create("obs-lab", {"metadata": {"name": "gw", "labels": {"app.kubernetes.io/component": "gateway"}},
                                "spec": {"host": "tempo.example.com", "tls": {"termination": "edge"}}})
-    routes.create("obs-demo", {"metadata": {"name": "grafana", "labels": {"observability-demo-framework": "grafana"}},
+    routes.create("obs-lab", {"metadata": {"name": "grafana", "labels": {"observability-demo-framework": "grafana"}},
                                "spec": {"host": "grafana.example.com"}})
 
     info = services.capabilities.get_cluster_info("admin", is_admin=True)
-    assert info["Namespace"] == "obs-demo"
+    assert info["Namespace"] == "obs-lab"
     assert info["Users"] == [{"username": "abc"}]
     assert info["JaegerUI"] == "https://tempo.example.com/obsdemo"
     assert info["GrafanaURL"] == "http://grafana.example.com"
@@ -370,7 +370,7 @@ def test_cluster_info_admin_comes_from_the_role_not_the_username(make_services):
     services.tenants.save_users([{"username": "abc", "password": "x"}])
 
     info = services.capabilities.get_cluster_info("admin")
-    assert info["Namespace"] == "obs-demo-admin"
+    assert info["Namespace"] == "obs-usr-admin"
     assert info["Users"] == []  # not a lab user: an empty list, not [None]
 
 
@@ -392,7 +392,7 @@ def test_agents_follow_their_imagestream_with_in_cluster_builds(make_services):
     services, apis, ns = make_services()
     services.simulations.create_resources(USER, agents(), "user-workload")
     assert image_trigger(apis, ns, "customer-1") == [{
-        "from": {"kind": "ImageStreamTag", "name": "obs-client-node:latest", "namespace": "obs-demo"},
+        "from": {"kind": "ImageStreamTag", "name": "obs-client-node:latest", "namespace": "obs-lab"},
         "fieldPath": 'spec.template.spec.containers[?(@.name=="core")].image',
     }]
     assert image_trigger(apis, ns, "waiter-1")[0]["from"]["name"] == "obs-client-dotnet:latest"

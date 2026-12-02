@@ -347,8 +347,8 @@
   },
   "groups" : [ {
     "id" : "65d09296-e591-4a34-958c-df6567db46b0",
-    "name" : "obs-demo-users",
-    "path" : "/obs-demo-users",
+    "name" : "obs-lab-users",
+    "path" : "/obs-lab-users",
     "subGroups" : [ ],
     "attributes" : { },
     "realmRoles" : [ ],

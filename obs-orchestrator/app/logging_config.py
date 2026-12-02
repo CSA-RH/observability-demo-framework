@@ -1,7 +1,7 @@
 """Process-wide logging: one JSON object per line (default) or plain text for local development.
 
 JSON lines are what OpenShift Logging / Loki parse best: `level`, `logger` and `message` become
-queryable fields, e.g. `{namespace="obs-demo"} | json | level="ERROR"`.
+queryable fields, e.g. `{namespace="obs-lab"} | json | level="ERROR"`.
 """
 import json
 import logging

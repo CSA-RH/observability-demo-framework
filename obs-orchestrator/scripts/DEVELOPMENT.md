@@ -5,7 +5,7 @@ This guide covers running the React UI and FastAPI control plane on your Mac whi
 ## Prerequisites
 
 - CRC running and logged in (`oc login`)
-- `obs-demo` namespace deployed on the cluster (GitOps/Helm install, see the root README)
+- `obs-lab` namespace deployed on the cluster (GitOps/Helm install, see the root README)
 - `podman`, `openssl`, `python3`, `oc`
 - Node.js for the frontend
 
@@ -27,7 +27,7 @@ obs-orchestrator/scripts/dev-start.sh --mode local
 
 What the script does:
 
-1. Verifies `oc` login and switches to `obs-demo`
+1. Verifies `oc` login and switches to `obs-lab`
 2. Generates TLS certs for `localhost` (idempotent)
 3. Starts Keycloak in Podman on `https://localhost:8443`
 4. Creates a Python venv and launches Uvicorn on `https://localhost:8000`
@@ -47,7 +47,7 @@ optional). Defaults in local mode:
 | `CLUSTER_CONNECTOR` | unset (uses real cluster via kubeconfig) |
 | `CORS_ALLOWED_ORIGINS` | unset (any origin; on the cluster it is the obs-console URL) |
 | `APP_NAMESPACE` | unset (namespace of the current kube context; in-cluster, the pod's namespace) |
-| `USER_NAMESPACE_PREFIX` | unset (`<APP_NAMESPACE>-`, i.e. `obs-demo-<user>`) |
+| `USER_NAMESPACE_PREFIX` | `obs-usr-` (user namespaces `obs-usr-<user>`) |
 | `IMAGE_REGISTRY` | `image-registry.openshift-image-registry.svc:5000` |
 | `IMAGE_NAMESPACE` | unset (`APP_NAMESPACE`); registry namespace of the agent and sync-users images |
 | `LOG_FORMAT` | `text` (`dev-start.sh`); the default, used on the cluster, is `json` (one object per line) |
@@ -83,15 +83,15 @@ Update `.env.crc` with your CRC app hostnames if they differ.
 
 Long-running actions return HTTP `202` with an `operationId`. The UI polls `GET /api/v1/operations/{operationId}` and shows live status in the loading overlay.
 
-User sync jobs acquire a Kubernetes `Lease` (`user-sync-lock` in `obs-demo`) to serialize concurrent Keycloak sync operations on the cluster.
+User sync jobs acquire a Kubernetes `Lease` (`user-sync-lock` in `obs-lab`) to serialize concurrent Keycloak sync operations on the cluster.
 
 In **local mode** (`KEYCLOAK_ISSUER` points to `localhost`), user records are stored in the cluster ConfigMap only. The Ansible sync Job is skipped because the local Podman Keycloak is separate from the cluster IdP.
 
 On **cluster-deployed API**, user sync uses a Kubernetes `Lease` (`user-sync-lock`). If you see `403 Forbidden` on leases, run:
 
 ```bash
-obs-orchestrator/scripts/patch-rbac-leases.sh obs-demo
-oc rollout restart deployment/obs-orchestrator -n obs-demo
+obs-orchestrator/scripts/patch-rbac-leases.sh obs-lab
+oc rollout restart deployment/obs-orchestrator -n obs-lab
 ```
 
 ## Troubleshooting
@@ -100,5 +100,5 @@ oc rollout restart deployment/obs-orchestrator -n obs-demo
 |-------|--------|
 | Keycloak login fails | Trust `rootCA.crt`; confirm Podman container `keycloak-local` is running |
 | API 401 | `KEYCLOAK_ISSUER` must match Keycloak realm URL |
-| User sync hangs | `oc get lease user-sync-lock -n obs-demo`; delete stale lease if needed |
+| User sync hangs | `oc get lease user-sync-lock -n obs-lab`; delete stale lease if needed |
 | Simulation create timeout in UI | Ensure API is reachable; check operation status endpoint |

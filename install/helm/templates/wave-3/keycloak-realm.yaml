@@ -65,11 +65,11 @@ data:
     SERVICE_CLIENT_ID="automation-client"
     AUTOMATION_CLIENT_CM="idp-data"
     
-    PORTAL_REALM_GROUP="obs-demo-users"
+    PORTAL_REALM_GROUP="obs-lab-users"
     PORTAL_ADMIN_USER="admin"
     PORTAL_ADMIN_ROLE="obs-admin"
     PORTAL_ADMIN_ROLE_DESC="Observability Demo Framework administrator role for Portal Management"
-    PORTAL_ADMIN_SECRET="obs-demo-admin-creds"
+    PORTAL_ADMIN_SECRET="obs-lab-admin-creds"
     
     WEB_CLIENT_ID="webauth"
     

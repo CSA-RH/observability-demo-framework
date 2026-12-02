@@ -50,7 +50,7 @@ def lease(holder, renewed_seconds_ago, duration=60):
 def make_lock(api, **kwargs):
     kwargs.setdefault("acquire_timeout_seconds", 0.2)
     kwargs.setdefault("retry_interval_seconds", 0.01)
-    return LeaseLock(api, "obs-demo", holder_identity="me", **kwargs)
+    return LeaseLock(api, "obs-lab", holder_identity="me", **kwargs)
 
 
 def test_creates_lease_when_absent():
@@ -114,7 +114,7 @@ def test_release_ignores_missing_lease_but_raises_other_errors():
 def test_context_manager_releases_on_error(monkeypatch):
     api = FakeCoordinationApi()
     with pytest.raises(RuntimeError):
-        with user_sync_lease(api, "obs-demo"):
+        with user_sync_lease(api, "obs-lab"):
             assert api.lease is not None
             raise RuntimeError("job failed")
     assert api.lease is None

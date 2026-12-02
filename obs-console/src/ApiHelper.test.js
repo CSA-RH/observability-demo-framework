@@ -42,12 +42,12 @@ describe('API URLs', () => {
 describe('console links', () => {
     beforeEach(() => {
         setGlobalRootConsole('https://console.example.com');
-        setglobalCurrentNamespace('obs-demo');
-        setGlobalUserNamespacePrefix('obs-demo-');
+        setglobalCurrentNamespace('obs-lab');
+        setGlobalUserNamespacePrefix('obs-usr-');
     });
 
     it('builds pod address in the user namespace', () => {
-        expect(getPodAddress('pod-1', 'abc')).toBe('https://console.example.com/k8s/ns/obs-demo-abc/pods/pod-1');
+        expect(getPodAddress('pod-1', 'abc')).toBe('https://console.example.com/k8s/ns/obs-usr-abc/pods/pod-1');
     });
 
     it('builds metric links per monitoring stack', () => {
@@ -55,29 +55,29 @@ describe('console links', () => {
             'https://console.example.com/monitoring/query-browser?query0=orders%7Bjob%3D"cook"%7D',
         );
         expect(getObserveLinkForMetric('orders', 'cook', 'abc', 'coo')).toBe(
-            'https://prometheus-abc-obs-demo-abc.apps.example.com/query?g0.expr=orders%7Bjob%3D"cook"%7D&g0.tab=graph',
+            'https://prometheus-abc-obs-usr-abc.apps.example.com/query?g0.expr=orders%7Bjob%3D"cook"%7D&g0.tab=graph',
         );
         expect(getObserveLinkForMetric('orders', 'cook', 'abc', undefined)).toBe('#');
     });
 
     it('derives the Prometheus route from the API cluster suffix', () => {
-        expect(getPrometheusRoute('abc')).toBe('https://prometheus-abc-obs-demo-abc.apps.example.com');
+        expect(getPrometheusRoute('abc')).toBe('https://prometheus-abc-obs-usr-abc.apps.example.com');
     });
 
     it('uses the user namespace prefix published by the API', () => {
-        setGlobalUserNamespacePrefix('obs-usr-');
+        setGlobalUserNamespacePrefix('lab-u-');
         expect(getPodsFromDeployment('cook-1', 'abc')).toBe(
-            'https://console.example.com/k8s/ns/obs-usr-abc/deployments/cook-1/pods',
+            'https://console.example.com/k8s/ns/lab-u-abc/deployments/cook-1/pods',
         );
-        expect(getPrometheusRoute('abc')).toBe('https://prometheus-abc-obs-usr-abc.apps.example.com');
+        expect(getPrometheusRoute('abc')).toBe('https://prometheus-abc-lab-u-abc.apps.example.com');
     });
 
     it('builds the same links for a regular user as for the admin', () => {
         // For a regular user /escotilla returns their own namespace, not the app namespace.
-        setglobalCurrentNamespace('obs-demo-abc');
-        expect(getPodAddress('pod-1', 'abc')).toBe('https://console.example.com/k8s/ns/obs-demo-abc/pods/pod-1');
+        setglobalCurrentNamespace('obs-usr-abc');
+        expect(getPodAddress('pod-1', 'abc')).toBe('https://console.example.com/k8s/ns/obs-usr-abc/pods/pod-1');
         expect(getPodsFromDeployment('cook-1', 'abc')).toBe(
-            'https://console.example.com/k8s/ns/obs-demo-abc/deployments/cook-1/pods',
+            'https://console.example.com/k8s/ns/obs-usr-abc/deployments/cook-1/pods',
         );
     });
 });

@@ -2,7 +2,7 @@
 # Patch obs-orchestrator Role to allow Kubernetes Lease locks for user sync serialization.
 set -euo pipefail
 
-NAMESPACE="${1:-obs-demo}"
+NAMESPACE="${1:-obs-lab}"
 
 echo "Patching obs-orchestrator-role in namespace ${NAMESPACE}..."
 

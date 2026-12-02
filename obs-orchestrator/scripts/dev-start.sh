@@ -177,8 +177,8 @@ configure_openshift() {
         error "You are not logged into an OpenShift Cluster. Run 'oc login' first."
     fi
     
-    log "Switching to OpenShift project 'obs-demo'..."
-    oc project obs-demo
+    log "Switching to OpenShift project 'obs-lab'..."
+    oc project obs-lab
 }
 
 # --- MAIN EXECUTION ---
@@ -216,5 +216,5 @@ if [ "$MODE" = "local" ]; then
 else
     log "--- Starting environment in CLUSTER BACKEND mode ---"
     warn "Local Keycloak and local FastAPI will not be started."
-    success "OpenShift project contextualized to 'obs-demo'. You can now start your React frontend pointed to your cluster route."
+    success "OpenShift project contextualized to 'obs-lab'. You can now start your React frontend pointed to your cluster route."
 fi

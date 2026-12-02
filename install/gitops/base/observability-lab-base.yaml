@@ -13,7 +13,7 @@ spec:
     path: install/helm
   destination:
     server: https://kubernetes.default.svc
-    namespace: obs-demo
+    namespace: obs-lab
   # With in-cluster builds, a finished build rolls these Deployments out: the OpenShift image trigger
   # replaces `:latest` with the new digest. That is not drift, so self-heal must not revert it.
   ignoreDifferences:

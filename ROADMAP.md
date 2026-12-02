@@ -114,8 +114,6 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 ### Phase 3 - Installation experience
 
 - [ ] Namespace split step 1: Keycloak stack to `obs-idp`.
-- [ ] Namespace split step 2: `obs-lab` and `obs-usr-<name>`, Keycloak group `obs-demo-users`
-      renamed (with the monitoring-type move).
 - [ ] Namespace split step 3: builds to `obs-images`, with Quay publishing.
 - [ ] One Helm chart per module (`minio`, `loki`, `tempo`, `otel`, later `service-mesh`), operands
       only; split from the `install/gitops/opentelemetry/chart` chart.
@@ -202,6 +200,9 @@ UI validator).
 - RHBK 26.6+: `kc-admin-api` scope attached to `automation-client`.
 - Image triggers: a finished in-cluster build rolls out the orchestrator, the console and every
   user's agents (Argo CD ignores the triggered image field).
+- Namespace split step 2 (breaking): the lab core in `obs-lab` (`applicationNamespace`), users in
+  `obs-usr-<name>` (`userNamespacePrefix`, no longer derived from the app namespace), Keycloak
+  group `obs-lab-users`, admin Secret `obs-lab-admin-creds`.
 
 **Security and dependencies (Nov 2026)** (PRs #86-#89, #101, #102).
 - `python-jose` -> PyJWT; Node client `axios` fixed, lockfile committed, CI audits runtime deps.
