@@ -6,18 +6,20 @@ dependency. Completed work is summarised at the end; details live in the linked 
 > Guiding principle: **no microservices before tests and clear module boundaries.** First a tested,
 > modular monolith; then extract services along real seams (mainly RBAC / privilege boundaries).
 
-## Status (2026-11-27)
+## Status (2026-12-02)
 
-Phases 0 and 1 are done. Phase 2 is done except the monitoring-type move and the API contract: the
-backend is a tested modular monolith (routers, auth, roles, settings, domain services; 85%
-coverage). Dependencies are current and Dependabot keeps them so. Last full validation on a fresh
-CRC: 2026-11-09 (install, user creation, COO metrics, traces, logs).
+Phases 0 and 1 are done. Phase 2 is done except the API contract: the backend is a tested modular
+monolith (routers, auth, roles, settings, domain services; 85% coverage). Dependencies are current
+and Dependabot keeps them so. The breaking release (fresh installs only) is complete with this
+PR: monitoring type per simulation (#114), `obs-lab` / `obs-usr-<name>` (#115) and Keycloak in
+`obs-idp`. Last full validation on a fresh CRC: 2026-12-02 (#115: install, users, COO and
+user-workload resources, alerts, COO metrics).
 
 **Next, in order:**
 
-1. **Breaking release** (fresh installs only): monitoring type moves from users to simulations,
-   together with namespace split step 2 (`obs-lab`, `obs-usr-<name>`).
-2. **Phase 3** modular install, then **Phase 4** capabilities and challenges.
+1. **Phase 3** modular install (one chart per module, Applications per operator, app-of-apps,
+   Modules panel), then **Phase 4** capabilities and challenges.
+2. Maintenance: last-user cleanup in the sync playbook, `cross-spawn` dev dependency.
 
 ---
 
@@ -113,7 +115,6 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ### Phase 3 - Installation experience
 
-- [ ] Namespace split step 1: Keycloak stack to `obs-idp`.
 - [ ] Namespace split step 3: builds to `obs-images`, with Quay publishing.
 - [ ] One Helm chart per module (`minio`, `loki`, `tempo`, `otel`, later `service-mesh`), operands
       only; split from the `install/gitops/opentelemetry/chart` chart.
@@ -205,6 +206,10 @@ UI validator).
 - Namespace split step 2 (breaking): the lab core in `obs-lab` (`applicationNamespace`), users in
   `obs-usr-<name>` (`userNamespacePrefix`, no longer derived from the app namespace), Keycloak
   group `obs-lab-users`, admin Secret `obs-lab-admin-creds` (PR #115).
+- Namespace split step 1 (breaking): RHBK operator, Keycloak and PostgreSQL in `obs-idp`; the
+  bootstrap Jobs run there and publish `keycloak-route-ca-secret` and `idp-data` (and the admin
+  Secret) into `obs-lab`, so nothing in `obs-lab` reads from `obs-idp`. Keycloak route
+  `oauth-obs-idp.<apps domain>`.
 
 **Security and dependencies (Nov 2026)** (PRs #86-#89, #101, #102).
 - `python-jose` -> PyJWT; Node client `axios` fixed, lockfile committed, CI audits runtime deps.

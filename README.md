@@ -121,9 +121,9 @@ Main chart values (`install/helm/values.yaml`):
 
 | Value | Default | Purpose |
 |---|---|---|
-| `applicationNamespace` | `obs-lab` | Namespace for the lab core: orchestrator, console, state, user-sync Job (and, for now, Keycloak) |
+| `applicationNamespace` | `obs-lab` | Namespace for the lab core: orchestrator, console, state, user-sync Job |
 | `userNamespacePrefix` | `obs-usr-` | User namespaces are `<prefix><username>`, found by the label `observability-demo-framework=users` |
-| `idpNamespace` | `obs-idp` | Namespace for Keycloak (created, still empty: Keycloak moves there next) |
+| `idpNamespace` | `obs-idp` | Namespace for the identity provider: RHBK operator, Keycloak (`https://oauth-obs-idp.<apps-domain>`), PostgreSQL. Its bootstrap Jobs publish `idp-data` and the CA bundle into `applicationNamespace` |
 | `images.registry` | _(empty)_ | Registry for app images. Empty means the in-cluster registry (`image-registry.openshift-image-registry.svc:5000/<applicationNamespace>`). Set it, e.g. `quay.io/<org>`, to use pre-built images. |
 | `images.{frontend,backend}.tag` | `latest` | Image tags |
 
