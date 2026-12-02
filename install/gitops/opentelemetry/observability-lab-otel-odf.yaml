@@ -1,3 +1,6 @@
+# Logging and tracing stack (OpenShift Data Foundation). Requires observability-lab-operators. Apply as-is:
+#   oc apply -f install/gitops/opentelemetry/observability-lab-otel-odf.yaml
+# Other clusters: copy this file and set loki.storageClassName (oc get storageclass).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -7,10 +10,14 @@ metadata:
     argocd.argoproj.io/sync-options: Prune=false
 spec:
   project: default
-  source:  
+  source:
     repoURL: https://github.com/CSA-RH/observability-demo-framework.git
     targetRevision: main
-    path: install/gitops/opentelemetry/manifests
+    path: install/gitops/opentelemetry/chart
+    helm:
+      parameters:
+        - name: loki.storageClassName
+          value: ocs-storagecluster-ceph-rbd
   destination:
     server: https://kubernetes.default.svc
     namespace: obs-otel

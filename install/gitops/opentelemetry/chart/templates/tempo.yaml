@@ -17,8 +17,8 @@ metadata:
 stringData:  
   endpoint: "http://minio.obs-minio.svc:9000"
   bucket: "tempo-bucket"
-  access_key_id: "admin"
-  access_key_secret: "SuperSecret123!"
+  access_key_id: {{ .Values.minio.accessKey | quote }}
+  access_key_secret: {{ .Values.minio.secretKey | quote }}
   insecure: "true"
 type: Opaque
 ---

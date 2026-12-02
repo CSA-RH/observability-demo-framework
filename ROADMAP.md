@@ -72,10 +72,14 @@ The lab detects what the cluster offers, whoever installed it, and lets the admi
 
 - **Object storage:** MinIO on a PVC of the default StorageClass, on every platform.
 - **Block storage:** `LokiStack.spec.storageClassName` is mandatory (`""` means no class) and Helm
-  `lookup` does not work under Argo CD, so each module chart gets a one-line overlay per platform:
-  `values-crc.yaml` (`crc-csi-hostpath-provisioner`), `values-rosa.yaml` (`gp3-csi`),
-  `values-aro.yaml` (`managed-csi`), `values-odf.yaml` (`ocs-storagecluster-ceph-rbd`), with a
-  `required` check.
+  `lookup` does not work under Argo CD (the chart is rendered without cluster access), so the class
+  is a chart value (`loki.storageClassName`, with a `required` check) set by the Application, not
+  detected by the chart or by a Job (a Job can't feed values back without editing the Application
+  or fighting `selfHeal`). One ready-to-apply Application per platform (CRC
+  `crc-csi-hostpath-provisioner`, ROSA `gp3-csi`, ARO `managed-csi`, ODF
+  `ocs-storagecluster-ceph-rbd`); a Sync hook fails early if the class does not exist. Detection
+  belongs to whatever creates the Application: the orchestrator's `ModuleService` reads the default
+  StorageClass when the admin installs a module.
 
 ### Namespaces
 
@@ -117,7 +121,7 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
       renamed (with the monitoring-type move).
 - [ ] Namespace split step 3: builds to `obs-images`, with Quay publishing.
 - [ ] One Helm chart per module (`minio`, `loki`, `tempo`, `otel`, later `service-mesh`), operands
-      only, with per-platform StorageClass overlays; replaces `install/gitops/opentelemetry`.
+      only; split from the `install/gitops/opentelemetry/chart` chart.
 - [ ] One Argo CD Application per operator, each with the RBAC for its operand CRs.
 - [ ] Root app-of-apps for the core, with the `platform` value.
 - [ ] Restricted `AppProject` (`obs-lab-modules`): this repo only, whitelisted destinations and kinds.
@@ -191,6 +195,8 @@ UI validator).
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack
   work on fresh clusters.
+- Logging and tracing stack as a Helm chart (`install/gitops/opentelemetry/chart`) with one
+  Application per platform for the LokiStack StorageClass, checked by a Sync hook.
 - Bootstrap Jobs are Argo CD Sync hooks; `bootstrap-keycloak-idp` keeps a valid CA and re-applies
   `keycloak-route-ca-secret`.
 - RHBK 26.6+: `kc-admin-api` scope attached to `automation-client`.

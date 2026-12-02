@@ -1,0 +1,79 @@
+# Fails the sync before the LokiStack (wave 3) is created when loki.storageClassName does not exist
+# on this cluster, instead of leaving the LokiStack pending forever. The reason is in the Job log:
+#   oc -n obs-loki logs job/loki-storageclass-check
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: loki-storageclass-check
+  namespace: obs-loki
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: loki-storageclass-check
+  labels:
+    observability-demo-framework: rbac
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+rules:
+- apiGroups: ["storage.k8s.io"]
+  resources: ["storageclasses"]
+  verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: loki-storageclass-check
+  labels:
+    observability-demo-framework: rbac
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: loki-storageclass-check
+subjects:
+- kind: ServiceAccount
+  name: loki-storageclass-check
+  namespace: obs-loki
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loki-storageclass-check
+  namespace: obs-loki
+  labels:
+    observability-demo-framework: bootstrap
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    # Sync hook: re-checked on every sync, never tracked (no selfHeal re-runs).
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      serviceAccountName: loki-storageclass-check
+      restartPolicy: Never
+      containers:
+      - name: check
+        image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
+        terminationMessagePolicy: FallbackToLogsOnError
+        env:
+        - name: STORAGE_CLASS
+          value: {{ .Values.loki.storageClassName | quote }}
+        command:
+        - /bin/bash
+        - -c
+        - |
+          if oc get storageclass "$STORAGE_CLASS" >/dev/null; then
+            echo "StorageClass '$STORAGE_CLASS' found."
+            exit 0
+          fi
+          echo "StorageClass '$STORAGE_CLASS' not found on this cluster."
+          echo "Set loki.storageClassName in the observability-lab-otel Application to one of:"
+          oc get storageclass
+          exit 1

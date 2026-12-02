@@ -82,20 +82,37 @@ a fresh CRC (8 CPUs, 24 GB RAM, 120 GB disk, cluster monitoring enabled).
    ```
 
 3. **Logging and tracing stack** (`observability-lab-otel`). MinIO, LokiStack, TempoStack,
-   OpenTelemetry Collector and Instrumentation, console UI plugins. Can be applied right after step
-   2; it retries until the operator CRDs exist:
+   OpenTelemetry Collector and Instrumentation, console UI plugins, from the Helm chart in
+   `install/gitops/opentelemetry/chart`. Can be applied right after step 2; it retries until the
+   operator CRDs exist. Apply the Application for your platform as-is:
+
+   | Platform | Command | LokiStack StorageClass |
+   |---|---|---|
+   | CRC | `oc apply -f install/gitops/opentelemetry/observability-lab-otel-crc.yaml` | `crc-csi-hostpath-provisioner` |
+   | ROSA | `oc apply -f install/gitops/opentelemetry/observability-lab-otel-rosa.yaml` | `gp3-csi` |
+   | ARO | `oc apply -f install/gitops/opentelemetry/observability-lab-otel-aro.yaml` | `managed-csi` |
+   | ODF | `oc apply -f install/gitops/opentelemetry/observability-lab-otel-odf.yaml` | `ocs-storagecluster-ceph-rbd` |
+
+   LokiStack needs a block StorageClass by name; it does not fall back to the cluster default. On
+   any other cluster, apply one of the files with your default StorageClass instead:
 
    ```bash
-   oc apply -f install/gitops/opentelemetry/observability-lab-otel.yaml
+   SC=$(oc get storageclass -o jsonpath='{.items[?(@.metadata.annotations.storageclass\.kubernetes\.io/is-default-class=="true")].metadata.name}')
+   sed "s/crc-csi-hostpath-provisioner/$SC/" install/gitops/opentelemetry/observability-lab-otel-crc.yaml | oc apply -f -
    ```
+
+   If the class does not exist, the sync stops before the LokiStack is created and
+   `oc -n obs-loki logs job/loki-storageclass-check` lists the available ones. Choose it at install
+   time: changing it later recreates the LokiStack PVCs (stored logs are lost).
 
    Argo CD has no health check for LokiStack, so check its `Ready` condition directly:
    `oc get lokistack loki -n obs-loki -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'`.
 
-> **Known limitations.** The LokiStack StorageClass is hardcoded for CRC
-> (`crc-csi-hostpath-provisioner`); per-platform overlays are on the roadmap. User workload
-> monitoring is not enabled by the installation, so `user-workload` simulations show no metrics
-> unless it is enabled in `cluster-monitoring-config`.
+   Existing installs (the former `observability-lab-otel.yaml`): apply the file for your platform;
+   the Application keeps its name and takes over the same resources.
+
+> **Known limitations.** User workload monitoring is not enabled by the installation, so
+> `user-workload` simulations show no metrics unless it is enabled in `cluster-monitoring-config`.
 
 Main chart values (`install/helm/values.yaml`):
 
