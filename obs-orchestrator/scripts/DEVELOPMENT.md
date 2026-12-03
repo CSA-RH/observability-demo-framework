@@ -29,7 +29,11 @@ What the script does:
 
 1. Verifies `oc` login and switches to `obs-lab`
 2. Generates TLS certs for `localhost` (idempotent)
-3. Starts Keycloak in Podman on `https://localhost:8443`
+3. Starts Keycloak in Podman on `https://localhost:8443`, importing `import/realm-definition.json`.
+   The export holds no secrets: Keycloak generates the realm keys, and the automation client secret
+   and the realm `admin` password come from `scripts/.local/dev-secrets.env` (gitignored, generated
+   on first run; the password is printed at startup). Delete that file and run
+   `podman rm -f keycloak-local` to start over with new ones.
 4. Creates a Python venv and launches Uvicorn on `https://localhost:8000`
 
 Useful flags:
