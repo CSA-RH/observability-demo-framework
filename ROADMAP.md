@@ -12,7 +12,7 @@ Phases 0 and 1 are done. Phase 2 is done except the API contract: the backend is
 monolith (routers, auth, roles, settings, domain services; 85% coverage). Dependencies are current
 and Dependabot keeps them so. The breaking release (fresh installs only) is complete with this
 PR: monitoring type per simulation (#114), `obs-lab` / `obs-usr-<name>` (#115) and Keycloak in
-`obs-idp`. Last full validation on a fresh CRC: 2026-12-02 (#115: install, users, COO and
+`obs-idp` (#116). Last full validation on a fresh CRC: 2026-12-02 (#115: install, users, COO and
 user-workload resources, alerts, COO metrics).
 
 **Next, in order:**
@@ -209,7 +209,7 @@ UI validator).
 - Namespace split step 1 (breaking): RHBK operator, Keycloak and PostgreSQL in `obs-idp`; the
   bootstrap Jobs run there and publish `keycloak-route-ca-secret` and `idp-data` (and the admin
   Secret) into `obs-lab`, so nothing in `obs-lab` reads from `obs-idp`. Keycloak route
-  `oauth-obs-idp.<apps domain>`.
+  `oauth-obs-idp.<apps domain>` (PR #116).
 
 **Security and dependencies (Nov 2026)** (PRs #86-#89, #101, #102).
 - `python-jose` -> PyJWT; Node client `axios` fixed, lockfile committed, CI audits runtime deps.
