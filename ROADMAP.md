@@ -14,9 +14,8 @@ component and helper tests. The breaking release (fresh installs only) is comple
 per simulation (#114), `obs-lab` / `obs-usr-<name>` (#115) and Keycloak in `obs-idp` (#116).
 Dependencies are current and Dependabot keeps them so.
 
-Last full validation on a fresh CRC: 2026-12-03, install of #116 (layout, users including the last
-one, COO and user-workload resources, alerts, COO metrics). The clean install and validation of
-`main` with #117-#122 is pending.
+Last full validation on a fresh CRC: 2026-12-03, clean install of `main` with #117-#123 (install,
+users, simulations, metrics, logs, traces, console).
 
 **Next:** **Phase 3** modular install (one chart per module, Applications per operator,
 app-of-apps, Modules panel), then **Phase 4** capabilities and challenges.
@@ -112,8 +111,6 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 - [ ] Orchestrator `ModuleService` (create/delete module Applications, report status) and an Admin
       panel "Modules" section.
 - [ ] Generated MinIO credentials instead of hardcoded ones.
-- [ ] Console runtime configuration (`config.json` at container start instead of Vite build args),
-      so images are cluster-independent.
 - [ ] Images built in CI and published to Quay; in-cluster BuildConfigs become optional (and the
       `bootstrap-build-*` Jobs, deliberately not Sync hooks, go away).
 - [ ] Consolidate duplicated wave hooks (operator-check Jobs).
@@ -188,6 +185,8 @@ for `AdminPage`, `AgentInfo` and `LayoutCanvas`, which also fixed three error-pa
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack
   work on fresh clusters.
+- Console runtime configuration: `/config.js` written at container start from the Deployment's
+  environment instead of Vite build args, so the console image is cluster-independent.
 - Logging and tracing stack as a Helm chart (`install/gitops/opentelemetry/chart`, PR #113) with one
   Application per platform for the LokiStack StorageClass, checked by a Sync hook.
 - Bootstrap Jobs are Argo CD Sync hooks; `bootstrap-keycloak-idp` keeps a valid CA and re-applies

@@ -1,4 +1,6 @@
-export const MASTER_API_ADDRESS = import.meta.env.VITE_OBSERVABILITY_DEMO_API;
+import { getConfig } from './config';
+
+export const MASTER_API_ADDRESS = getConfig().apiUrl;
 
 
 function getClusterSuffix() {  
@@ -152,7 +154,8 @@ export function getObserveLinkForMetric(metric, job, username, monitoringType) {
         return `${globalRootConsole}/monitoring/query-browser?query0=${metric}%7Bjob%3D"${job}"%7D`
     }
     if (monitoringType == "coo") {
-        return `https://prometheus-${username}-${getUserNamespace(username)}${getClusterSuffix()}/query?g0.expr=${metric}%7Bjob%3D"${job}"%7D&g0.tab=graph`
+        const prometheus = getPrometheusRoute(username);
+        return prometheus === "#" ? "#" : `${prometheus}/query?g0.expr=${metric}%7Bjob%3D"${job}"%7D&g0.tab=graph`
     }
     return "#"
 }
@@ -177,12 +180,14 @@ export function getRoleMappings() {
     ];
 }
 
+// The per-user COO Prometheus route lives on the cluster's apps domain, taken from the API URL.
+// Unknown (API on localhost in local development): no link.
 export function getPrometheusRoute(username) {
-    const clusterSuffixOpenShift = getClusterSuffix();
-    if (!clusterSuffixOpenShift) {
-        return `https://prometheus-${username}-${getUserNamespace(username)}.apps-crc.testing`
+    const clusterSuffix = getClusterSuffix();
+    if (!clusterSuffix) {
+        return "#";
     }
-    return `https://prometheus-${username}-${getUserNamespace(username)}${getClusterSuffix()}`
+    return `https://prometheus-${username}-${getUserNamespace(username)}${clusterSuffix}`
 }
 
 export function getNamesPool() {

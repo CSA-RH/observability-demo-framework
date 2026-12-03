@@ -120,10 +120,8 @@ spec:
       ref: main
     contextDir: obs-console
   strategy:
+    # No build args: the console reads its API and Keycloak URLs at runtime (one image, any cluster).
     dockerStrategy:
-      buildArgs: 
-        - name: VITE_OBSERVABILITY_DEMO_API
-        - name: VITE_KEYCLOAK_URL
       dockerfilePath: Dockerfile
     type: Docker
 ---

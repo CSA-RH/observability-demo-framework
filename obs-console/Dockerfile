@@ -16,14 +16,9 @@ RUN npm ci --no-audit --no-fund
 # Copy the rest of the application source code
 COPY . .
 
-# Receive the build arguments
-ARG VITE_OBSERVABILITY_DEMO_API
-ARG VITE_KEYCLOAK_URL
-
-# Write all variables to .env in a single RUN instruction and Build the React app
-RUN echo -e "VITE_OBSERVABILITY_DEMO_API=${VITE_OBSERVABILITY_DEMO_API}\nVITE_KEYCLOAK_URL=${VITE_KEYCLOAK_URL}\nVITE_KEYCLOAK_REALM=csa\nVITE_KEYCLOAK_CLIENT_ID=webauth" > .env
-
-RUN npm run build
+# Build without cluster-specific values: the API and Keycloak URLs are read at runtime from
+# /config.js (misc/write-runtime-config.sh), so the image works on any cluster.
+RUN rm -f .env .env.* && npm run build
 
 # Set permissions for the /app directory
 RUN chown -R 1001:0 /app
@@ -40,9 +35,16 @@ USER 1001
 # Copy the built React app from the build stage
 COPY --chown=1001:0 --from=build /app/dist /opt/app-root/src
 COPY misc/react-app.conf /opt/app-root/etc/nginx.default.d/
+COPY misc/write-runtime-config.sh /opt/app-root/bin/write-runtime-config.sh
+
+# OpenShift runs the container with a random UID in group 0: /config.js must be group-writable.
+USER 0
+RUN chmod 0755 /opt/app-root/bin/write-runtime-config.sh \
+    && chmod g+w /opt/app-root/src && rm -f /opt/app-root/src/config.js
+USER 1001
 
 # Expose port 8080 (default for UBI9 Nginx)
 EXPOSE 8080
 
-# Start the Nginx server
-CMD ["nginx", "-g", "daemon off;"]
+# Write /config.js from the environment, then start nginx
+CMD ["/opt/app-root/bin/write-runtime-config.sh", "nginx", "-g", "daemon off;"]

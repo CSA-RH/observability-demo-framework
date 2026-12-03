@@ -201,3 +201,20 @@ describe('roles', () => {
         expect(hasRealmRole({ realmAccess: {} }, ADMIN_ROLE)).toBe(false);
     });
 });
+
+describe('links without a cluster apps domain', () => {
+    afterEach(() => {
+        delete window.__OBS_CONFIG__;
+        vi.resetModules();
+    });
+
+    it('builds no Prometheus link when the API runs on localhost (local development)', async () => {
+        window.__OBS_CONFIG__ = { apiUrl: 'https://localhost:8000' };
+        vi.resetModules();
+        const helper = await import('./ApiHelper');
+        helper.setGlobalUserNamespacePrefix('obs-usr-');
+        expect(helper.getPrometheusRoute('abc')).toBe('#');
+        expect(helper.getObserveLinkForMetric('orders', 'cook', 'abc', 'coo')).toBe('#');
+    });
+});
+

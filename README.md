@@ -131,8 +131,10 @@ Main chart values (`install/helm/values.yaml`):
 | `images.registry` | _(empty)_ | Registry for app images. Empty means the in-cluster registry (`image-registry.openshift-image-registry.svc:5000/<applicationNamespace>`). Set it, e.g. `quay.io/<org>`, to use pre-built images. |
 | `images.{frontend,backend}.tag` | `latest` | Image tags |
 
-> The frontend image currently embeds the API and Keycloak URLs at build time, which is why images
-> are built inside the cluster. Making it runtime-configurable is on the roadmap.
+> The console image is cluster-independent: it reads the API and Keycloak URLs at runtime from
+> `/config.js`, written at container start from the Deployment's environment (`OBS_API_URL`,
+> `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID`, filled from `keycloak-route-ca-secret`).
+> Local development (`npm start`) keeps using the `VITE_*` variables of the `.env` files.
 
 ## Local development
 
