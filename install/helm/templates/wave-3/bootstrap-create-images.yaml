@@ -1,209 +1,60 @@
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: bootstrap-build-backend
-  namespace: {{ .Values.applicationNamespace }}
-  annotations:
-    {{- with .Values.annotationsWave3 }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
-    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
-    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
-spec:  
-  backoffLimit: 0   
-  activeDeadlineSeconds: 300
-  template:
-    spec:
-      serviceAccountName: build-image-sa
-      restartPolicy: Never
-      containers:
-        - name: build-image
-          image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
-          env: 
-          - name: BC_NAME
-            value: obs-orchestrator
-          - name: PROJECT_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          command: ["/bin/sh", "/runner/start-build.sh"]
-          volumeMounts:
-          - name: runner-vol
-            mountPath: /runner
-      volumes: 
-      - name: runner-vol
-        configMap:
-          name: bootstrap-scripts
-          defaultMode: 0555
-          items:
-          - key: start-build.sh
-            path: start-build.sh
+{{- /*
+One Job per in-cluster build, started once at install. They are tracked resources, not Sync hooks
+(a hook would rebuild every image on every sync). A Job's pod template is immutable, so the name
+carries a hash of the spec: changing a build Job creates a new one (one new build) and Argo CD
+prunes the old one; otherwise nothing is re-run.
+*/ -}}
+{{- $builds := list
+      (dict "job" "backend" "buildConfig" "obs-orchestrator")
+      (dict "job" "frontend" "buildConfig" "obs-console")
+      (dict "job" "sync-users" "buildConfig" "obs-sync-users")
+      (dict "job" "client-node" "buildConfig" "obs-client-node")
+      (dict "job" "client-dotnet" "buildConfig" "obs-client-dotnet") }}
+{{- range $build := $builds }}
+{{- $spec := include "obs.buildJobSpec" (dict "buildConfig" $build.buildConfig) }}
 ---
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: bootstrap-build-frontend
-  namespace: {{ .Values.applicationNamespace }}
-  annotations:
-    {{- with .Values.annotationsWave3 }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
-    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
-    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
-spec:  
-  backoffLimit: 0   
-  activeDeadlineSeconds: 300
-  template:
-    spec:
-      serviceAccountName: build-image-sa
-      restartPolicy: Never
-      containers:
-        - name: build-image
-          image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
-          env: 
-          - name: BC_NAME
-            value: obs-console
-          - name: PROJECT_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          command: ["/bin/sh", "/runner/start-build.sh"]
-          volumeMounts:
-          - name: runner-vol
-            mountPath: /runner
-      volumes: 
-      - name: runner-vol
-        configMap:
-          name: bootstrap-scripts
-          defaultMode: 0555
-          items:
-          - key: start-build.sh
-            path: start-build.sh
----
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: bootstrap-build-sync-users
-  namespace: {{ .Values.applicationNamespace }}
-  annotations:
-    {{- with .Values.annotationsWave3 }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
-    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
-    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
-spec:  
-  backoffLimit: 0   
-  activeDeadlineSeconds: 300
-  template:
-    spec:
-      serviceAccountName: build-image-sa
-      restartPolicy: Never
-      containers:
-        - name: build-image
-          image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
-          env: 
-          - name: BC_NAME
-            value: obs-sync-users
-          - name: PROJECT_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          command: ["/bin/sh", "/runner/start-build.sh"]
-          volumeMounts:
-          - name: runner-vol
-            mountPath: /runner
-      volumes: 
-      - name: runner-vol
-        configMap:
-          name: bootstrap-scripts
-          defaultMode: 0555
-          items:
-          - key: start-build.sh
-            path: start-build.sh
----
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: bootstrap-build-client-node
-  namespace: {{ .Values.applicationNamespace }}
-  annotations:
-    {{- with .Values.annotationsWave3 }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
-    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
-    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
-spec:  
-  backoffLimit: 0
-  activeDeadlineSeconds: 300
-  template:
-    spec:
-      serviceAccountName: build-image-sa
-      restartPolicy: Never
-      containers:
-        - name: build-image
-          image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
-          env: 
-          - name: BC_NAME
-            value: obs-client-node
-          - name: PROJECT_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          command: ["/bin/sh", "/runner/start-build.sh"]
-          volumeMounts:
-          - name: runner-vol
-            mountPath: /runner
-      volumes: 
-      - name: runner-vol
-        configMap:
-          name: bootstrap-scripts
-          defaultMode: 0555
-          items:
-          - key: start-build.sh
-            path: start-build.sh
----
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: bootstrap-build-client-dotnet
-  namespace: {{ .Values.applicationNamespace }}
-  annotations:
-    {{- with .Values.annotationsWave3 }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
-    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
-    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
-spec:  
-  backoffLimit: 0
-  activeDeadlineSeconds: 300
-  template:
-    spec:
-      serviceAccountName: build-image-sa
-      restartPolicy: Never
-      containers:
-        - name: build-image
-          image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
-          env: 
-          - name: BC_NAME
-            value: obs-client-dotnet
-          - name: PROJECT_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          command: ["/bin/sh", "/runner/start-build.sh"]
-          volumeMounts:
-          - name: runner-vol
-            mountPath: /runner
-      volumes: 
-      - name: runner-vol
-        configMap:
-          name: bootstrap-scripts
-          defaultMode: 0555
-          items:
-          - key: start-build.sh
-            path: start-build.sh
+  name: bootstrap-build-{{ $build.job }}-{{ $spec | sha256sum | trunc 8 }}
+  namespace: {{ $.Values.applicationNamespace }}
+  labels:
+    observability-demo-framework: bootstrap-build
+    build: {{ $build.buildConfig }}
+  {{- with $.Values.annotationsWave3 }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+{{ $spec | indent 2 }}
+{{- end }}
+
+{{- define "obs.buildJobSpec" }}
+backoffLimit: 0
+activeDeadlineSeconds: 300
+template:
+  spec:
+    serviceAccountName: build-image-sa
+    restartPolicy: Never
+    containers:
+      - name: build-image
+        image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
+        env:
+        - name: BC_NAME
+          value: {{ .buildConfig }}
+        - name: PROJECT_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        command: ["/bin/sh", "/runner/start-build.sh"]
+        volumeMounts:
+        - name: runner-vol
+          mountPath: /runner
+    volumes:
+    - name: runner-vol
+      configMap:
+        name: bootstrap-scripts
+        defaultMode: 0555
+        items:
+        - key: start-build.sh
+          path: start-build.sh
+{{- end }}
