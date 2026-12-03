@@ -9,6 +9,9 @@ SCRIPT_DIR="$(realpath "$(dirname "$0")")"
 SOURCES_DIR="$(realpath "$SCRIPT_DIR/../app")"
 CERTS_DIR="$SCRIPT_DIR/certs"
 IMPORT_DIR="$SCRIPT_DIR/import"
+# Local-only secrets (gitignored), generated on first run and reused afterwards.
+LOCAL_DIR="$SCRIPT_DIR/.local"
+DEV_SECRETS_FILE="$LOCAL_DIR/dev-secrets.env"
 
 # ANSI Color codes for clean logging
 LOG_INFO="\033[1;34m[INFO]\033[0m"
@@ -119,7 +122,27 @@ EOF
 }
 
 # --- STEP 3: IDEMPOTENT KEYCLOAK RUNNER ---
+# The realm export (import/realm-definition.json) holds no secrets: Keycloak generates the realm
+# keys on import and resolves ${AUTOMATION_CLIENT_SECRET} / ${REALM_ADMIN_PASSWORD} from the
+# container environment.
+ensure_dev_secrets() {
+    if [ ! -f "$DEV_SECRETS_FILE" ]; then
+        log "Generating local Keycloak secrets in $DEV_SECRETS_FILE..."
+        mkdir -p "$LOCAL_DIR"
+        (
+            umask 077
+            {
+                echo "AUTOMATION_CLIENT_SECRET=$(openssl rand -hex 24)"
+                echo "REALM_ADMIN_PASSWORD=$(openssl rand -base64 18 | tr -d '/+=')"
+            } > "$DEV_SECRETS_FILE"
+        )
+    fi
+    # shellcheck disable=SC1090
+    source "$DEV_SECRETS_FILE"
+}
+
 start_local_keycloak() {
+    ensure_dev_secrets
     log "Ensuring local Keycloak container is configured..."
     mkdir -p "$IMPORT_DIR"
 
@@ -147,11 +170,14 @@ start_local_keycloak() {
           -e KEYCLOAK_ADMIN_PASSWORD=admin \
           -e KC_HTTPS_CERTIFICATE_FILE=/opt/keycloak/certs/keycloak.crt \
           -e KC_HTTPS_CERTIFICATE_KEY_FILE=/opt/keycloak/certs/keycloak.key \
+          -e AUTOMATION_CLIENT_SECRET="$AUTOMATION_CLIENT_SECRET" \
+          -e REALM_ADMIN_PASSWORD="$REALM_ADMIN_PASSWORD" \
           quay.io/keycloak/keycloak:latest \
           start-dev --import-realm
     fi
     success "Local Keycloak is ready."
-    warn "CSA realm admin password default: 9Hzg3p6z43yT+HBzNzM0Eg=="
+    log "Realm 'csa' user 'admin', password: $REALM_ADMIN_PASSWORD (from $DEV_SECRETS_FILE)."
+    warn "A keycloak-local container created before $DEV_SECRETS_FILE existed keeps its old realm: 'podman rm -f keycloak-local' to re-import."
 }
 
 # --- STEP 4: PYTHON ENVIRONMENT SETUP ---
