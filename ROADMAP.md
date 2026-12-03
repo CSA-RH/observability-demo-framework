@@ -6,20 +6,20 @@ dependency. Completed work is summarised at the end; details live in the linked 
 > Guiding principle: **no microservices before tests and clear module boundaries.** First a tested,
 > modular monolith; then extract services along real seams (mainly RBAC / privilege boundaries).
 
-## Status (2026-12-02)
+## Status (2026-12-03)
 
-Phases 0 and 1 are done. Phase 2 is done except the API contract: the backend is a tested modular
-monolith (routers, auth, roles, settings, domain services; 85% coverage). Dependencies are current
-and Dependabot keeps them so. The breaking release (fresh installs only) is complete with this
-PR: monitoring type per simulation (#114), `obs-lab` / `obs-usr-<name>` (#115) and Keycloak in
-`obs-idp` (#116). Last full validation on a fresh CRC: 2026-12-02 (#115: install, users, COO and
-user-workload resources, alerts, COO metrics).
+Phases 0, 1 and 2 and the Maintenance list are done. The backend is a tested modular monolith with
+a documented API contract (OpenAPI response models, 94% coverage, CI floor 85%); the console has 78
+component and helper tests. The breaking release (fresh installs only) is complete: monitoring type
+per simulation (#114), `obs-lab` / `obs-usr-<name>` (#115) and Keycloak in `obs-idp` (#116).
+Dependencies are current and Dependabot keeps them so.
 
-**Next, in order:**
+Last full validation on a fresh CRC: 2026-12-03, install of #116 (layout, users including the last
+one, COO and user-workload resources, alerts, COO metrics). The clean install and validation of
+`main` with #117-#122 is pending.
 
-1. **Phase 3** modular install (one chart per module, Applications per operator, app-of-apps,
-   Modules panel), then **Phase 4** capabilities and challenges.
-2. Maintenance: `cross-spawn` dev dependency.
+**Next:** **Phase 3** modular install (one chart per module, Applications per operator,
+app-of-apps, Modules panel), then **Phase 4** capabilities and challenges.
 
 ---
 
@@ -101,18 +101,6 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ## Open work
 
-### Phase 0-1 leftovers
-
-- [ ] Local dev realm export (`obs-orchestrator/scripts/import/realm-definition.json`) has hardcoded
-      client secrets; generate them in `dev-start.sh` (local only, low priority).
-- [ ] Tests: `OpenShiftAgentManager` (16%, needs an HTTP fake); console components `LayoutCanvas`,
-      `AgentInfo`, `AdminPage` (need Keycloak/Cytoscape fakes).
-
-### Phase 2 - Modular monolith
-
-- [ ] **API contract:** response models in the OpenAPI spec and a common contract for `obs-clients`
-      (discovery, capabilities). Align the agent payload (`dns` on OpenShift, `ip` in the mock).
-
 ### Phase 3 - Installation experience
 
 - [ ] Namespace split step 3: builds to `obs-images`, with Quay publishing.
@@ -133,8 +121,7 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ### Maintenance
 
-- [ ] Dismiss the `deepmerge` Dependabot alert (Jest config merging, dev-only, no patched release).
-- [ ] Console image: `npm ci` instead of `npm install`; pin `ubi9/nginx-124` so Dependabot tracks it.
+Nothing open; Dependabot proposes dependency and base image updates.
 
 ### Phase 4 - Capabilities and gamification (first extracted service)
 
@@ -165,14 +152,16 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 legacy `install/bash` removed; image references parametrised (`images.*`); CI (Helm, backend,
 console, Node and .NET clients); README rewritten. Per-component `deploy.sh` scripts removed: the
 chart's BuildConfigs build local commits with `oc start-build --from-repo` (README, "Upgrading
-images on a cluster").
+images on a cluster"). The local dev realm export holds no secrets: Keycloak generates its keys
+and `dev-start.sh` generates the client secret and admin password (#118).
 
 **Phase 1 - Safety net.** API characterisation and auth tests against mock backends, unit tests,
-Vitest for the console, pinned dependencies, coverage ratchet in CI (now 80%). The known gaps
+Vitest for the console, pinned dependencies, coverage ratchet in CI (now 85%). The known gaps
 recorded as expected-failure tests are all fixed (409/404/422, JWKS cache, reserved usernames in the
-UI validator).
+UI validator). `OpenShiftAgentManager` tested against a fake agent over HTTP (#119); console tests
+for `AdminPage`, `AgentInfo` and `LayoutCanvas`, which also fixed three error-path bugs (#122).
 
-**Phase 2 - Modular monolith** (PRs #67, #73, #75-#79, #100, #112).
+**Phase 2 - Modular monolith** (PRs #67, #73, #75-#79, #100, #112, #114, #120).
 - Components renamed: `obs-main-api` -> `obs-orchestrator`, `obs-front` -> `obs-console`.
 - `main.py` split into routers; request models (422s with the `{"message": ...}` shape).
 - Auth module: PyJWT (RS256 only, `exp`/`iss`/`aud` required), JWKS cache with rotation handling;
@@ -190,6 +179,11 @@ UI validator).
 - Monitoring type (`coo` / `user-workload`) chosen per simulation and stored with it, not per user;
   alerts use the simulation's stack and deletes clean both API groups (no namespace label).
   Part of the breaking release (PR #114).
+- API contract (#120): response models (`app/responses.py`) and the real error body
+  (`ErrorResponse`) on every endpoint in the OpenAPI spec, kept by `tests/api/test_openapi.py`;
+  agents addressed by `dns` everywhere; unused `set_agent_communication_path` removed. The
+  `obs-clients` part of the original item (a common agent API with discovery) was dropped
+  (decided 2026-12-03); the agent runtimes still differ, see Phase 5 "More clients".
 
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack
@@ -208,6 +202,10 @@ UI validator).
   bootstrap Jobs run there and publish `keycloak-route-ca-secret` and `idp-data` (and the admin
   Secret) into `obs-lab`, so nothing in `obs-lab` reads from `obs-idp`. Keycloak route
   `oauth-obs-idp.<apps domain>` (PR #116).
+
+**Maintenance (Dec 2026)** (PRs #117, #121). Deleting the last user cleans up its namespace and
+Keycloak account; `cross-spawn` 7.1.2 (both Dependabot alerts); console image built with `npm ci`
+on a pinned `ubi9/nginx-124`; the `deepmerge` alert no longer exists upstream.
 
 **Security and dependencies (Nov 2026)** (PRs #86-#89, #101, #102).
 - `python-jose` -> PyJWT; Node client `axios` fixed, lockfile committed, CI audits runtime deps.
