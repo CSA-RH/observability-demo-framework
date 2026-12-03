@@ -126,6 +126,7 @@ Main chart values (`install/helm/values.yaml`):
 | Value | Default | Purpose |
 |---|---|---|
 | `applicationNamespace` | `obs-lab` | Namespace for the lab core: orchestrator, console, state, user-sync Job |
+| `imagesNamespace` | `obs-images` | In-cluster builds: BuildConfigs, ImageStreams and the bootstrap build Jobs; consumers may only pull from it |
 | `userNamespacePrefix` | `obs-usr-` | User namespaces are `<prefix><username>`, found by the label `observability-demo-framework=users` |
 | `idpNamespace` | `obs-idp` | Namespace for the identity provider: RHBK operator, Keycloak (`https://oauth-obs-idp.<apps-domain>`), PostgreSQL. Its bootstrap Jobs publish `idp-data` and the CA bundle into `applicationNamespace` |
 | `images.registry` | _(empty)_ | Registry for app images. Empty means the in-cluster registry (`image-registry.openshift-image-registry.svc:5000/<applicationNamespace>`). Set it, e.g. `quay.io/<org>`, to use pre-built images. |
@@ -160,19 +161,21 @@ backend coverage floor), builds the frontend and builds the .NET client. Open wo
 
 ### Upgrading images on a cluster
 
-Images come from the chart's BuildConfigs in the app namespace (`obs-orchestrator`, `obs-console`,
-`obs-client-node`, `obs-client-dotnet`). They build `<name>:latest` from this repository's `main`
-branch, once at install time and then only when you start a build (no build triggers).
+Images come from the chart's BuildConfigs in `obs-images` (`obs-orchestrator`, `obs-console`,
+`obs-sync-users`, `obs-client-node`, `obs-client-dotnet`). They build `<name>:latest` from this
+repository's `main` branch, once at install time and then only when you start a build (no build
+triggers). `obs-lab` and each user's namespace may only pull from `obs-images` (a RoleBinding per
+consumer; the user-sync Job manages the users' bindings).
 
 1. **Build** the new image (from the repository root):
 
    ```bash
    # Change merged to main, or a pushed commit
-   oc start-build obs-client-dotnet -n obs-lab --follow
-   oc start-build obs-client-dotnet -n obs-lab --commit=<sha> --follow
+   oc start-build obs-client-dotnet -n obs-images --follow
+   oc start-build obs-client-dotnet -n obs-images --commit=<sha> --follow
 
    # Change committed locally only (no push needed): uploads that commit instead of the Git source
-   oc start-build obs-client-dotnet -n obs-lab --from-repo=. --commit=HEAD --follow
+   oc start-build obs-client-dotnet -n obs-images --from-repo=. --commit=HEAD --follow
    ```
 
 2. **Rollout is automatic.** The Deployments carry `image.openshift.io/triggers` annotations on

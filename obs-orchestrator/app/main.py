@@ -1,7 +1,9 @@
 """obs-orchestrator API: app setup only. Endpoints live in `routers/`, auth in `auth.py`,
 backend singletons (cluster connector, agent manager) in `dependencies.py`, configuration in
 `settings.py`."""
+import asyncio
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request                 # type: ignore
 from fastapi.encoders import jsonable_encoder                      # type: ignore
@@ -16,6 +18,7 @@ from settings import Settings, settings
 setup_logging(settings.log_level, settings.log_format)
 
 import dependencies  # noqa: E402,F401  (instantiates the backends at startup)
+from operations.operation_tasks import reconcile_users  # noqa: E402
 from routers import alerts, cluster_info, metrics, operations, simulation, users  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -32,7 +35,15 @@ def get_cors_allowed_origins(config: Settings = settings):
     return origins
 
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if settings.reconcile_users_on_start and not settings.uses_mock_cluster:
+        # Background task: the API serves requests while the sync Job runs.
+        app.state.reconcile = asyncio.create_task(reconcile_users(dependencies.tenants))
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 # The console sends the token in the Authorization header, not in cookies: no credentials needed.
 app.add_middleware(
     CORSMiddleware,

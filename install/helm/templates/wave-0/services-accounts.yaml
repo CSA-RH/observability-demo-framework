@@ -4,9 +4,7 @@
   {{- $allServiceAccounts = append $allServiceAccounts .Values.jobKeycloakCertServiceAccount -}}
 {{- end -}}
 
-{{- if .Values.jobBuildImagesServiceAccount -}}
-  {{- $allServiceAccounts = append $allServiceAccounts .Values.jobBuildImagesServiceAccount -}}
-{{- end -}}
+{{- /* jobBuildImagesServiceAccount lives in imagesNamespace (rbac-build-images.yaml). */ -}}
 
 {{- if .Values.jobSyncUsersServiceAccount -}}
   {{- $allServiceAccounts = append $allServiceAccounts .Values.jobSyncUsersServiceAccount -}}

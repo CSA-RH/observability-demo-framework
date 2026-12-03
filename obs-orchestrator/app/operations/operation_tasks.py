@@ -1,10 +1,13 @@
 """Background workflows behind the 202 Accepted endpoints. Each one records its progress in the
 OperationStore and rolls back what it can when it fails."""
 import asyncio
+import logging
 import inspect
 from typing import Any, Dict
 
 from services.interfaces import OperationStore, SimulationService, TenantService
+
+log = logging.getLogger(__name__)
 
 
 async def _invoke_agent_delete_metrics(agent_manager, user_id: str):
@@ -22,6 +25,24 @@ def _set_running(operations: OperationStore, operation_id: str, message: str):
 
 def _without_user(tenants: TenantService, username: str):
     return [user for user in tenants.get_users() if user.get("username") != username]
+
+
+async def reconcile_users(tenants: TenantService) -> bool | None:
+    """Apply the user registry once (Keycloak users, namespaces, image pull access), e.g. at
+    startup after an upgrade changed what a sync creates. None when there are no users; never
+    raises (a failed reconcile must not stop the API)."""
+    try:
+        if not tenants.get_users():
+            return None
+        ok = await asyncio.to_thread(tenants.sync_users)
+        if ok:
+            log.info("User registry reconciled at startup.")
+        else:
+            log.error("Startup user reconcile failed: review the sync-users Job logs.")
+        return ok
+    except Exception as exc:
+        log.error(f"Startup user reconcile failed: {exc}")
+        return False
 
 
 async def run_user_create(operations: OperationStore, tenants: TenantService, operation_id: str,

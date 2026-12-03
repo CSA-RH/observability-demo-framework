@@ -17,7 +17,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: bootstrap-build-{{ $build.job }}-{{ $spec | sha256sum | trunc 8 }}
-  namespace: {{ $.Values.applicationNamespace }}
+  namespace: {{ $.Values.imagesNamespace }}
   labels:
     observability-demo-framework: bootstrap-build
     build: {{ $build.buildConfig }}
@@ -53,7 +53,7 @@ template:
     volumes:
     - name: runner-vol
       configMap:
-        name: bootstrap-scripts
+        name: build-scripts
         defaultMode: 0555
         items:
         - key: start-build.sh
