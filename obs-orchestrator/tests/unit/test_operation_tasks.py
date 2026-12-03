@@ -57,7 +57,7 @@ class FakeServices:
     def create_resources(self, user, agents, stack):
         if self.fail_create:
             raise RuntimeError("quota exceeded")
-        return [dict(agent, ip="10.0.0.1", stack=stack) for agent in agents]
+        return [dict(agent, dns="a.ns.svc", stack=stack) for agent in agents]
 
     def save(self, user, payload):
         self.saved_simulation = (user, payload)
@@ -120,7 +120,7 @@ def test_simulation_create_stores_result_and_saves_payload():
     run(run_simulation_create(connector, connector, op, "abc", payload))
     operation = connector.get_operation(op)
     assert operation["status"] == "succeeded"
-    assert operation["result"] == [{"id": "a", "ip": "10.0.0.1", "stack": "coo"}]
+    assert operation["result"] == [{"id": "a", "dns": "a.ns.svc", "stack": "coo"}]
     assert connector.saved_simulation == ("abc", payload)
 
 

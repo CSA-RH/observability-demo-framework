@@ -8,13 +8,14 @@ import dependencies as deps
 from auth import CurrentUser, require_user_access
 from models import AgentKick, SimulationCreate
 from operations.operation_tasks import run_simulation_create, run_simulation_delete
+from responses import AUTH_ERRORS, OperationAccepted, Simulation, errors
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/users/{user_id}/simulation", tags=["simulation"])
+router = APIRouter(prefix="/api/v1/users/{user_id}/simulation", tags=["simulation"], responses=AUTH_ERRORS)
 
 
-@router.get("")
+@router.get("", response_model=Simulation, response_model_exclude_unset=True, responses=errors(404))
 async def get_simulation(user_id: str, current_user: CurrentUser = Depends(require_user_access)
 ):
     log.info(f"Received user from path: {user_id}")
@@ -57,7 +58,7 @@ async def get_simulation(user_id: str, current_user: CurrentUser = Depends(requi
     
     return simulation
 
-@router.post("", status_code=status.HTTP_202_ACCEPTED)
+@router.post("", status_code=status.HTTP_202_ACCEPTED, response_model=OperationAccepted)
 async def create_simulation(
     user_id: str,
     simulation: SimulationCreate,
@@ -71,7 +72,7 @@ async def create_simulation(
     asyncio.create_task(run_simulation_create(deps.operations, deps.simulations, operation_id, user_id, payload))
     return {"operationId": operation_id, "status": "pending"}
 
-@router.delete("", status_code=status.HTTP_202_ACCEPTED)
+@router.delete("", status_code=status.HTTP_202_ACCEPTED, response_model=OperationAccepted)
 async def delete_simulation(
     user_id: str,
     current_user: CurrentUser = Depends(require_user_access),
@@ -83,7 +84,7 @@ async def delete_simulation(
     asyncio.create_task(run_simulation_delete(deps.operations, deps.simulations, operation_id, user_id, deps.agent_manager))
     return {"operationId": operation_id, "status": "pending"}
 
-@router.post("/kick/{agent_id}")
+@router.post("/kick/{agent_id}", response_model=bool)
 async def agent_kick(user_id: str, agent_id: str, kick: AgentKick, current_user: CurrentUser = Depends(require_user_access)):
     log.info(f"DNS: {kick.dns}")
     return deps.agent_manager.kick(user_id, agent_id, kick.dns, kick.count)

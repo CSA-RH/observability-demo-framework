@@ -37,8 +37,9 @@ class AgentKick(Payload):
 
 
 class AgentMetric(Payload):
-    """`dns` is read by the OpenShift agent manager, `ip` by the mock one."""
+    """`dns`: the agent's address (`<agent>.<user namespace>.svc`), as returned for each agent."""
     id: str
+    dns: str
     metric: Dict[str, Any]
 
 

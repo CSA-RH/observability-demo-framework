@@ -36,6 +36,10 @@ a fake for the calls to the agent pods.
 Long-running operations (user and simulation creation/deletion) are asynchronous: the API returns
 `202 Accepted` with an operation id that the UI polls at `/api/v1/operations/{id}`.
 
+The API contract is the OpenAPI spec served by the orchestrator (`/docs`, `/openapi.json`): request
+models in `app/models.py`, response models in `app/responses.py`, and every error as
+`{"message": ...}`. `tests/api/test_openapi.py` keeps every endpoint's responses documented.
+
 ## Installation (OpenShift)
 
 The supported installation is GitOps-based, as three Argo CD Applications. Validated end to end on

@@ -33,7 +33,7 @@ def test_create_simulation_runs_async_and_returns_deployed_agents(client):
     assert operation["type"] == "simulation-create"
     agents = operation["result"]
     assert [a["id"] for a in agents] == ["customer-fabrice-olinga", "waiter-duda"]
-    assert all(a["ip"] and a["pod"].startswith(a["id"] + "-") for a in agents)
+    assert all(a["dns"] == f"{a['id']}.fake-namespace-{USER}.svc" and a["pod"].startswith(a["id"] + "-") for a in agents)
 
 
 def test_get_simulation_after_create(client):
@@ -87,7 +87,7 @@ def test_get_simulation_merges_metrics_and_their_alerts(client):
     agent = "customer-fabrice-olinga"
     client.post(
         f"/api/v1/users/{USER}/simulation/metrics",
-        json={"id": agent, "ip": "1.2.3.4", "metric": {"name": "orders", "value": 5}},
+        json={"id": agent, "dns": f"{agent}.fake-namespace-{USER}.svc", "metric": {"name": "orders", "value": 5}},
     )
     client.post(
         f"/api/v1/users/{USER}/simulation/alerts",
@@ -116,13 +116,13 @@ def test_get_simulation_merges_metrics_and_their_alerts(client):
 
 def test_kick_forwards_to_agent_manager(client, monkeypatch):
     calls = []
-    monkeypatch.setattr(deps.agent_manager, "kick", lambda *args: calls.append(args) or {"ok": True})
+    monkeypatch.setattr(deps.agent_manager, "kick", lambda *args: calls.append(args) or True)
     response = client.post(
         f"/api/v1/users/{USER}/simulation/kick/customer-1",
         json={"dns": "customer-1.ns.svc", "count": 4},
     )
     assert response.status_code == 200
-    assert response.json() == {"ok": True}
+    assert response.json() is True
     assert calls == [(USER, "customer-1", "customer-1.ns.svc", 4)]
 
 

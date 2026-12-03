@@ -1,20 +1,21 @@
 import logging
+from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException  # type: ignore
-from fastapi.responses import JSONResponse  # type: ignore
 
 import alert_rules
 import dependencies as deps
 from auth import CurrentUser, require_user_access
 from models import AlertCreate
+from responses import AUTH_ERRORS, AlertCreated, AlertSummary, errors
 from utils import print_exception
 
 log = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/users/{user_id}/simulation/alerts", tags=["alerts"])
+router = APIRouter(prefix="/api/v1/users/{user_id}/simulation/alerts", tags=["alerts"], responses=AUTH_ERRORS)
 
 
-@router.post("")
+@router.post("", response_model=AlertCreated, responses=errors(400, 404))
 async def create_alert(user_id: str, alert: AlertCreate, current_user: CurrentUser = Depends(require_user_access)):
     payload = alert.to_dict()
     log.info("Creating alert: ")   
@@ -56,9 +57,9 @@ async def create_alert(user_id: str, alert: AlertCreate, current_user: CurrentUs
         "id": alert_id,
         "name": alert_name
     }
-    return JSONResponse(content=response_data)
+    return response_data
     
-@router.delete("/{alert_id}")
+@router.delete("/{alert_id}", response_model=None, responses=errors(400))
 def delete_alert(user_id, alert_id: str, current_user: CurrentUser = Depends(require_user_access)):
     alert_name=alert_id
     log.info(f"Delete alert: {alert_name}")
@@ -80,7 +81,7 @@ def delete_alert(user_id, alert_id: str, current_user: CurrentUser = Depends(req
 
     return None
 
-@router.get("")
+@router.get("", response_model=List[AlertSummary])
 def get_alerts(user_id: str, current_user: CurrentUser = Depends(require_user_access)):
     alerts = []
     alert_data=deps.monitoring.get_alert_definitions(user_id)
