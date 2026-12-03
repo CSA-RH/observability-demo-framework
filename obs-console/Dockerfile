@@ -10,8 +10,8 @@ USER 0
 # Copy package.json and package-lock.json (if available)
 COPY package*.json ./
 
-# Install dependencies
-RUN npm install
+# Install exactly the lockfile's dependencies (fails if package.json and the lockfile disagree)
+RUN npm ci --no-audit --no-fund
 
 # Copy the rest of the application source code
 COPY . .
@@ -31,8 +31,8 @@ RUN chown -R 1001:0 /app
 # Switch to the non-root user
 USER 1001
 
-# Stage 2: Serve the React app using UBI8 Nginx
-FROM registry.access.redhat.com/ubi9/nginx-124
+# Stage 2: Serve the React app using UBI9 Nginx (pinned tag@digest: Dependabot bumps it)
+FROM registry.access.redhat.com/ubi9/nginx-124:1796265226@sha256:49fbae3ebb6aa8be3944137abc5de4e6bca0b3aae731ef65797314eab65cf3ae
 
 # Use non-root user
 USER 1001
@@ -41,7 +41,7 @@ USER 1001
 COPY --chown=1001:0 --from=build /app/dist /opt/app-root/src
 COPY misc/react-app.conf /opt/app-root/etc/nginx.default.d/
 
-# Expose port 8080 (default for UBI8 Nginx)
+# Expose port 8080 (default for UBI9 Nginx)
 EXPOSE 8080
 
 # Start the Nginx server
