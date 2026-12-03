@@ -6,8 +6,8 @@ echo "Starting build for $BC_NAME..."
 # 1. Initialize an empty string for our build args
 BUILD_ARGS_STRING=""
 
-# 2. Get the list of all variable NAMES that start with "OBS_BUILD_"
-#    (e.g., "OBS_BUILD_VITE_KEYCLOAK_URL OBS_BUILD_VITE_OBSERVABILITY_DEMO_API")
+# 2. Get the list of all variable NAMES that start with "OBS_BUILD_" (each becomes a --build-arg;
+#    none are set today: the console reads its URLs at runtime)
 VAR_NAME_LIST=$(printenv | grep '^OBS_BUILD_' | cut -d'=' -f1)
 
 # 3. Loop over this list of names IN THE MAIN SHELL

@@ -27,6 +27,22 @@ spec:
       - image: {{ include "obs.image" (dict "image" .Values.images.frontend "root" .) }}
         imagePullPolicy: {{ .Values.images.pullPolicy }}
         name: obs-console
+        # Runtime configuration, written to /config.js when the container starts.
+        env:
+        - name: OBS_API_URL
+          valueFrom:
+            secretKeyRef:
+              name: keycloak-route-ca-secret
+              key: backend-url
+        - name: KEYCLOAK_URL
+          valueFrom:
+            secretKeyRef:
+              name: keycloak-route-ca-secret
+              key: idp-url
+        - name: KEYCLOAK_REALM
+          value: csa
+        - name: KEYCLOAK_CLIENT_ID
+          value: webauth
 ---
 apiVersion: apps/v1
 kind: Deployment

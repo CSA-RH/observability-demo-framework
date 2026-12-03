@@ -1,9 +1,11 @@
 import Keycloak from "keycloak-js";
+import { getConfig } from "../config";
 
+const config = getConfig();
 const keycloakInstance = new Keycloak({
-      url: import.meta.env.VITE_KEYCLOAK_URL,
-      realm: import.meta.env.VITE_KEYCLOAK_REALM,
-      clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID,
+      url: config.keycloakUrl,
+      realm: config.keycloakRealm,
+      clientId: config.keycloakClientId,
     });
 
 export default keycloakInstance;

@@ -1,4 +1,6 @@
-export const MASTER_API_ADDRESS = import.meta.env.VITE_OBSERVABILITY_DEMO_API;
+import { getConfig } from './config';
+
+export const MASTER_API_ADDRESS = getConfig().apiUrl;
 
 
 function getClusterSuffix() {  
