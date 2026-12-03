@@ -164,39 +164,5 @@ class OpenShiftAgentManager(AgentManagerInterface):
             conn.close()
         return True
     
-    def set_agent_communication_path(self, user_id, sourceAgent, targetAgent):
-        log.info(f"Calling POST http://{sourceAgent}:8080/agents/{targetAgent}")
-        log.debug(targetAgent)
-        next_hop_address = {
-            "ip": targetAgent,
-            "port": 8080
-        }
-        json_next_hop_address = json.dumps(next_hop_address)
-        conn = http.client.HTTPConnection(sourceAgent, self._port, timeout=2)
-        try:
-            headers = {
-                'Content-Type': 'application/json'
-            }
-            # Make the POST request, attaching the JSON body
-            conn.request("POST", "/agents/" + targetAgent, body=json_next_hop_address, headers=headers)
-            # Get the response
-            response = conn.getresponse()
-            data = response.read()
-
-            # Print the response data
-            log.debug(data.decode("utf-8"))
-        except socket.timeout:
-            log.error("The request timed out.")
-            raise
-
-        except Exception as e:
-            # Handle other possible exceptions
-            log.error(f"Request failed: {e}")
-            raise
-
-        finally:
-            # Close the connection
-            conn.close()
-
     async def delete_metrics_definitions(self, user_id):
         pass

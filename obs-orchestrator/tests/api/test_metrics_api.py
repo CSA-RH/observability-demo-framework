@@ -5,7 +5,7 @@ from agent_manager.OpenShiftAgentManager import AgentRequestError
 from conftest import TEST_USER
 
 URL = f"/api/v1/users/{TEST_USER}/simulation/metrics"
-METRIC = {"id": "cook-1", "ip": "1.2.3.4", "metric": {"name": "orders", "value": 5}}
+METRIC = {"id": "cook-1", "dns": "cook-1.obs-usr-tester.svc", "metric": {"name": "orders", "value": 5}}
 
 
 def test_create_and_update_metric(client):
@@ -49,7 +49,8 @@ def test_agent_errors_are_mapped_to_http_status(client, monkeypatch):
 
 
 @pytest.mark.parametrize("method", ["post", "put"])
-@pytest.mark.parametrize("payload", [{"ip": "1.2.3.4", "metric": {}}, {"id": "cook-1"}, {"id": "cook-1", "metric": "x"}])
+@pytest.mark.parametrize("payload", [{"dns": "cook-1.ns.svc", "metric": {}}, {"id": "cook-1"}, {"id": "cook-1", "metric": "x"},
+                                     {"id": "cook-1", "ip": "1.2.3.4", "metric": {"name": "m", "value": 1}}])
 def test_metric_with_missing_or_mistyped_fields_is_422(client, method, payload):
     response = getattr(client, method)(URL, json=payload)
     assert response.status_code == 422

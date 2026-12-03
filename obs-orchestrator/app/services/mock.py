@@ -81,7 +81,8 @@ class MockSimulationService(SimulationService):
 
     def create_resources(self, user, agents, stack):
         for agent in agents:
-            agent["ip"] = "1.2.3.4"
+            agent["dns"] = self.agent_hostname(user, agent["id"])
+            agent["port"] = 8080
             agent["pod"] = _pod_name(agent["id"])
         return agents
 

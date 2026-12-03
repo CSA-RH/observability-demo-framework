@@ -16,9 +16,5 @@ class AgentManagerInterface(ABC):
         pass
 
     @abstractmethod
-    def set_agent_communication_path(self, user_id: str, sourceAgent, targetAgent):
-        pass
-
-    @abstractmethod
     def delete_metrics_definitions(self, user_id: str):
         pass
