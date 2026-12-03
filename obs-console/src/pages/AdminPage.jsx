@@ -77,8 +77,8 @@ const AdminPage = () => {
         return;
       }
       if (deleteUserResponse.status > 299) {
-        setUsers([]);
-        setError(`Error deleting user ${user}[${deleteUserResponse.status}]`)
+        // Throw so the caller shows the error instead of refetching (which cleared it).
+        throw new Error(`Error deleting user ${user}[${deleteUserResponse.status}]`);
       }
     } catch (error) {
       const errorMessage = `Error fetching users[${error}]`

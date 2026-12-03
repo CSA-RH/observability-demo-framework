@@ -171,7 +171,7 @@ const AgentInfo = ({ agent, user, monitoringType, onAgentUpdated }) => {
                 return responsePayload;
             }
             else {
-                notifyError("Error saving alert. " && (responsePayload?.message || ""));
+                notifyError("Error saving alert. " + (responsePayload?.message || ""));
             }
         } catch (error) {
             notifyError('Error saving alert:', error);
@@ -187,12 +187,12 @@ const AgentInfo = ({ agent, user, monitoringType, onAgentUpdated }) => {
                     Authorization: `Bearer ${keycloak.token}` 
                 }
             });
-            if (response.status != 204){
+            if (response.ok) {
                 notifySuccess("Alert deleted.");
             }
             else {
-                responseContent = response.json();
-                notifyError("Error saving alert. " + responseContent?.message);
+                const responseContent = await response.json().catch(() => null);
+                notifyError("Error deleting alert. " + (responseContent?.message || ""));
             }
         } catch (error) {
             notifyError('Error', error);
@@ -202,7 +202,6 @@ const AgentInfo = ({ agent, user, monitoringType, onAgentUpdated }) => {
     const onAlertEditionSubmit = async (metric, expression, value, severity) => {
         const alert = { expression: expression, severity: severity, value: value };
         const metricObject = agent.metrics.find((m) => m.name == metric);
-        metricObject['alert'] = alert;
 
         const newAlertDefinition = {
             scope: "metricAgent",
@@ -214,9 +213,14 @@ const AgentInfo = ({ agent, user, monitoringType, onAgentUpdated }) => {
                 value: value
             }
         };
-        (metricObject['alerts'] = metricObject['alerts'] ?? []).push(newAlertDefinition);
         //Update alert definition        
         const alert_info = await saveAlert(newAlertDefinition);
+        if (!alert_info) {
+            // saveAlert already notified the error; keep the editor open.
+            return;
+        }
+        metricObject['alert'] = alert;
+        (metricObject['alerts'] = metricObject['alerts'] ?? []).push(newAlertDefinition);
         newAlertDefinition.id = alert_info.id
         newAlertDefinition.name = alert_info.name
         //Notify to upper hierarchy
