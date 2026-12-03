@@ -3,9 +3,13 @@ kind: Job
 metadata:
   name: bootstrap-build-backend
   namespace: {{ .Values.applicationNamespace }}
-  {{- if .Values.annotationsWave3 }}
-  annotations: {{- toYaml .Values.annotationsWave3 | nindent 4 }}
-  {{- end }}
+  annotations:
+    {{- with .Values.annotationsWave3 }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
+    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
 spec:  
   backoffLimit: 0   
   activeDeadlineSeconds: 300
@@ -41,9 +45,13 @@ kind: Job
 metadata:
   name: bootstrap-build-frontend
   namespace: {{ .Values.applicationNamespace }}
-  {{- if .Values.annotationsWave3 }}
-  annotations: {{- toYaml .Values.annotationsWave3 | nindent 4 }}
-  {{- end }}
+  annotations:
+    {{- with .Values.annotationsWave3 }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
+    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
 spec:  
   backoffLimit: 0   
   activeDeadlineSeconds: 300
@@ -79,9 +87,13 @@ kind: Job
 metadata:
   name: bootstrap-build-sync-users
   namespace: {{ .Values.applicationNamespace }}
-  {{- if .Values.annotationsWave3 }}
-  annotations: {{- toYaml .Values.annotationsWave3 | nindent 4 }}
-  {{- end }}
+  annotations:
+    {{- with .Values.annotationsWave3 }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
+    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
 spec:  
   backoffLimit: 0   
   activeDeadlineSeconds: 300
@@ -117,9 +129,13 @@ kind: Job
 metadata:
   name: bootstrap-build-client-node
   namespace: {{ .Values.applicationNamespace }}
-  {{- if .Values.annotationsWave3 }}
-  annotations: {{- toYaml .Values.annotationsWave3 | nindent 4 }}
-  {{- end }}
+  annotations:
+    {{- with .Values.annotationsWave3 }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
+    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
 spec:  
   backoffLimit: 0
   activeDeadlineSeconds: 300
@@ -155,9 +171,13 @@ kind: Job
 metadata:
   name: bootstrap-build-client-dotnet
   namespace: {{ .Values.applicationNamespace }}
-  {{- if .Values.annotationsWave3 }}
-  annotations: {{- toYaml .Values.annotationsWave3 | nindent 4 }}
-  {{- end }}
+  annotations:
+    {{- with .Values.annotationsWave3 }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    # Tracked (not a Sync hook, so it does not rebuild on every sync), but a Job's pod template is
+    # immutable: when this spec changes, Argo CD deletes and recreates the Job (one new build).
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
 spec:  
   backoffLimit: 0
   activeDeadlineSeconds: 300
