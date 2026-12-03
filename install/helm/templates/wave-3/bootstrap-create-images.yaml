@@ -30,7 +30,8 @@ spec:
 
 {{- define "obs.buildJobSpec" }}
 backoffLimit: 0
-activeDeadlineSeconds: 300
+# A fresh cluster pulls the builder images first; 5 minutes was too short there.
+activeDeadlineSeconds: 900
 template:
   spec:
     serviceAccountName: build-image-sa

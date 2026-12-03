@@ -47,6 +47,6 @@ fi
 echo "Build $BUILD_NAME started. Waiting for it to complete..."
 
 # Wait for the build to complete or fail
-oc wait --for=condition=Complete --timeout=5m build/$BUILD_NAME -n $PROJECT_NAME
+oc wait --for=condition=Complete --timeout=15m build/$BUILD_NAME -n $PROJECT_NAME
 
 echo "✅ Build $BUILD_NAME completed successfully."
