@@ -80,6 +80,10 @@ class OpenShiftTenantService(TenantService):
                             "env": [
                                 {"name": "APP_NAMESPACE", "value": self._layout.app_namespace},
                                 {"name": "USER_NAMESPACE_PREFIX", "value": self._layout.user_namespace_prefix},
+                                # In-cluster images: each user's default SA gets pull access there.
+                                # Empty with an external registry (nothing to grant).
+                                {"name": "IMAGE_NAMESPACE",
+                                 "value": self._layout.image_namespace if self._layout.uses_internal_registry else ""},
                                 {"name": "KC_API_URL", "valueFrom": idp("endpoint")},
                                 {"name": "KC_API_CLIENT_ID", "valueFrom": idp("client_id")},
                                 {"name": "KC_API_CLIENT_SECRET", "valueFrom": idp("client_secret")},

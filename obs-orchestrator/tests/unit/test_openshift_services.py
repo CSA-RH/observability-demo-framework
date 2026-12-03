@@ -76,6 +76,7 @@ def test_default_layout(make_services, monkeypatch, no_lease):
     assert image == "image-registry.openshift-image-registry.svc:5000/obs-lab/obs-sync-users"
     assert env["APP_NAMESPACE"] == "obs-lab"
     assert env["USER_NAMESPACE_PREFIX"] == "obs-usr-"
+    assert env["IMAGE_NAMESPACE"] == "obs-lab"  # in-cluster registry: users get pull access there
 
 
 def test_configured_layout(make_services, no_lease):
@@ -90,6 +91,7 @@ def test_configured_layout(make_services, no_lease):
     assert image == "quay.io/csa-rh/obs-sync-users"
     assert env["APP_NAMESPACE"] == "lab-core"
     assert env["USER_NAMESPACE_PREFIX"] == "lab-u-"
+    assert env["IMAGE_NAMESPACE"] == ""  # external registry: nothing to grant
 
 
 # --- tenants --------------------------------------------------------------------------------------
@@ -408,3 +410,12 @@ def test_no_trigger_with_an_external_registry(make_services):
     services, apis, ns = make_services(IMAGE_REGISTRY="quay.io", IMAGE_NAMESPACE="csa-rh")
     services.simulations.create_resources(USER, agents(), "user-workload")
     assert image_trigger(apis, ns, "customer-1") is None
+
+
+def test_sync_job_grants_pulls_from_the_images_namespace(make_services, no_lease):
+    services, apis, _ = make_services(APP_NAMESPACE="obs-lab", IMAGE_NAMESPACE="obs-images")
+    assert services.tenants.sync_users() is True
+    image, env = sync_job(apis, "obs-lab")
+    assert image == "image-registry.openshift-image-registry.svc:5000/obs-images/obs-sync-users"
+    assert env["IMAGE_NAMESPACE"] == "obs-images"
+

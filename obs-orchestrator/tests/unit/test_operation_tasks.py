@@ -5,6 +5,7 @@ import pytest
 
 from operations.operation_store import new_operation
 from operations.operation_tasks import (
+    reconcile_users,
     run_simulation_create,
     run_simulation_delete,
     run_user_create,
@@ -152,3 +153,34 @@ def test_simulation_delete_cleans_cluster_and_agent_metrics(async_agent_manager)
     assert connector.get_operation(op)["status"] == "succeeded"
     assert connector.deleted_simulation_for == "abc"
     assert calls == ["abc"]
+
+
+# --- startup reconcile ----------------------------------------------------------------------------
+
+class CountingServices(FakeServices):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.syncs = 0
+
+    def sync_users(self):
+        self.syncs += 1
+        return super().sync_users()
+
+
+def test_reconcile_skips_an_empty_registry():
+    services = CountingServices()
+    assert run(reconcile_users(services)) is None
+    assert services.syncs == 0
+
+
+def test_reconcile_syncs_existing_users_once():
+    services = CountingServices(users=[{"username": "abc"}])
+    assert run(reconcile_users(services)) is True
+    assert services.syncs == 1
+
+
+@pytest.mark.parametrize("kwargs", [{"sync_result": False}, {"sync_error": RuntimeError("api down")}])
+def test_reconcile_failures_are_reported_not_raised(kwargs):
+    services = CountingServices(users=[{"username": "abc"}], **kwargs)
+    assert run(reconcile_users(services)) is False
+

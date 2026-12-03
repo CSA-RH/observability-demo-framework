@@ -1,25 +1,41 @@
+{{- /*
+In-cluster builds live in imagesNamespace: the bootstrap build Jobs start the BuildConfigs there.
+Pulling is granted per consumer: the lab core (here) and each user's default ServiceAccount (a
+RoleBinding the user-sync playbook creates and removes).
+*/ -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.jobBuildImagesServiceAccount }}
+  namespace: {{ .Values.imagesNamespace }}
+  {{- with .Values.annotationsWave0 }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
 ---
-
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: build-trigger-role
-  namespace: {{ .Values.applicationNamespace }}
-rules:  
+  namespace: {{ .Values.imagesNamespace }}
+  {{- with .Values.annotationsWave0 }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+rules:
   - apiGroups: ["build.openshift.io"]
     resources: ["buildconfigs/instantiate"]
     verbs: ["create"]
- 
   - apiGroups: ["build.openshift.io"]
     resources: ["builds"]
     verbs: ["get", "watch", "list"]
-
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: build-trigger-binding
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
+  {{- with .Values.annotationsWave0 }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -27,3 +43,66 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: {{ .Values.jobBuildImagesServiceAccount }}
+    namespace: {{ .Values.imagesNamespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: build-scripts
+  namespace: {{ .Values.imagesNamespace }}
+  {{- with .Values.annotationsWave0 }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+data:
+  start-build.sh: |-
+    {{- .Files.Get "files/start-build.sh" | nindent 4 }}
+---
+# The lab core (orchestrator, console, user-sync Job) pulls its images from here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: image-puller-{{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
+  {{- with .Values.annotationsWave0 }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:image-puller
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: system:serviceaccounts:{{ .Values.applicationNamespace }}
+---
+# The user-sync playbook binds each user's default ServiceAccount to system:image-puller here
+# (it holds imagestreams/layers get, so it may grant exactly that role).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: user-image-pullers
+  namespace: {{ .Values.imagesNamespace }}
+  {{- with .Values.annotationsWave0 }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+rules:
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: user-image-pullers
+  namespace: {{ .Values.imagesNamespace }}
+  {{- with .Values.annotationsWave0 }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: user-image-pullers
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.jobSyncUsersServiceAccount }}
+    namespace: {{ .Values.applicationNamespace }}

@@ -11,7 +11,7 @@ metadata:
     {{- toYaml . | nindent 4 }}
     {{- end }}
     {{- if not .Values.images.registry }}
-    image.openshift.io/triggers: {{ include "obs.imageTrigger" (dict "image" .Values.images.frontend "container" "obs-console") | quote }}
+    image.openshift.io/triggers: {{ include "obs.imageTrigger" (dict "image" .Values.images.frontend "container" "obs-console" "root" .) | quote }}
     {{- end }}
 spec:
   replicas: 1
@@ -57,7 +57,7 @@ metadata:
     {{- toYaml . | nindent 4 }}
     {{- end }}
     {{- if not .Values.images.registry }}
-    image.openshift.io/triggers: {{ include "obs.imageTrigger" (dict "image" .Values.images.backend "container" "obs-orchestrator") | quote }}
+    image.openshift.io/triggers: {{ include "obs.imageTrigger" (dict "image" .Values.images.backend "container" "obs-orchestrator" "root" .) | quote }}
     {{- end }}
 spec:
   replicas: 1
@@ -90,6 +90,11 @@ spec:
           value: {{ .Values.applicationNamespace | quote }}
         - name: USER_NAMESPACE_PREFIX
           value: {{ .Values.userNamespacePrefix | quote }}
+        {{- if not .Values.images.registry }}
+        # Agents and the user-sync Job use the ImageStreams of the images namespace.
+        - name: IMAGE_NAMESPACE
+          value: {{ .Values.imagesNamespace | quote }}
+        {{- end }}
         - name: KEYCLOAK_ISSUER
           valueFrom:
             secretKeyRef:

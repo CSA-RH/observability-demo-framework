@@ -11,6 +11,9 @@
     user_namespace_prefix: "{{ lookup('env', 'USER_NAMESPACE_PREFIX') | default('obs-usr-', true) }}"
     # Keycloak group of lab users (created by the realm bootstrap, keycloak-realm.yaml).
     users_group: "{{ lookup('env', 'USERS_GROUP') | default('obs-lab-users', true) }}"
+    # In-cluster images (ImageStreams): each user's default ServiceAccount may pull from here.
+    # Empty with an external registry.
+    image_namespace: "{{ lookup('env', 'IMAGE_NAMESPACE') | default('', true) }}"
     keycloak_url: "{{ lookup('env', 'KC_API_URL') }}"
     keycloak_realm: "{{ lookup('env', 'KC_API_REALM') }}"
 
@@ -252,15 +255,18 @@
           loop: "{{ namespace_creation_results.results }}"
           when: item.result is defined and item.result.metadata is defined
 
-        - name: Ensure RoleBinding for system:image-puller exists for each user's SA
+        - name: Grant each user's default ServiceAccount pull access to the images namespace
           kubernetes.core.k8s:
             state: present
             resource_definition:
               apiVersion: rbac.authorization.k8s.io/v1
-              kind: ClusterRoleBinding
+              kind: RoleBinding
               metadata:
-                name: "image-puller-{{ user_item.username }}-sa" # This name is in user's namespace, so can be static
-                namespace: "{{ user_namespace_prefix }}{{ user_item.username }}"
+                name: "image-puller-{{ user_namespace_prefix }}{{ user_item.username }}"
+                namespace: "{{ image_namespace }}"
+                labels:
+                  observability-demo-framework: users-image-puller
+                  observability-demo-framework/user: "{{ user_item.username }}"
               roleRef:
                 apiGroup: rbac.authorization.k8s.io
                 kind: ClusterRole
@@ -268,16 +274,17 @@
               subjects:
               - kind: ServiceAccount
                 name: default
-                namespace: "{{ user_namespace_prefix }}{{ user_item.username }}" # SA from user's namespace
+                namespace: "{{ user_namespace_prefix }}{{ user_item.username }}"
           loop: "{{ generated_users }}"
           loop_control:
             loop_var: user_item
-            label: "RoleBinding for {{ user_item.username }}"
+            label: "Image pull access for {{ user_item.username }}"
+          when: image_namespace | length > 0
           register: rolebinding_creation_results
         
         - name: Display RoleBinding creation status
           ansible.builtin.debug:
-            msg: "ClusterRoleBinding '{{ item.result.metadata.name }}' status: {{ 'Created' if item.changed else 'Already Exists' }}"
+            msg: "RoleBinding '{{ item.result.metadata.name }}' status: {{ 'Created' if item.changed else 'Already Exists' }}"
           loop: "{{ rolebinding_creation_results.results }}"
           when: item.result is defined and item.result.metadata is defined
 
@@ -352,6 +359,45 @@
             loop_var: stale_ns
             label: "Deleting stale namespace {{ stale_ns }}"
           when: stale_namespaces_to_delete | length > 0
+
+        - name: 1.8. Get the users' image pull bindings
+          kubernetes.core.k8s_info:
+            api_version: rbac.authorization.k8s.io/v1
+            kind: RoleBinding
+            namespace: "{{ image_namespace }}"
+            label_selectors:
+              - observability-demo-framework=users-image-puller
+          register: user_pullers_info
+          when: image_namespace | length > 0
+
+        - name: 1.9. Remove the image pull bindings of users that no longer exist
+          kubernetes.core.k8s:
+            state: absent
+            api_version: rbac.authorization.k8s.io/v1
+            kind: RoleBinding
+            namespace: "{{ image_namespace }}"
+            name: "{{ puller.metadata.name }}"
+          loop: "{{ user_pullers_info.resources | default([]) }}"
+          loop_control:
+            loop_var: puller
+            label: "{{ puller.metadata.name }}"
+          when: puller.metadata.labels['observability-demo-framework/user'] not in desired_usernames
+
+        - name: 1.10. Get the per-user image-puller ClusterRoleBindings of earlier versions
+          kubernetes.core.k8s_info:
+            api_version: rbac.authorization.k8s.io/v1
+            kind: ClusterRoleBinding
+          register: cluster_role_bindings_info
+
+        - name: 1.11. Remove them (users now get a RoleBinding in the images namespace)
+          kubernetes.core.k8s:
+            state: absent
+            api_version: rbac.authorization.k8s.io/v1
+            kind: ClusterRoleBinding
+            name: "{{ legacy_binding }}"
+          loop: "{{ cluster_role_bindings_info.resources | map(attribute='metadata.name') | select('match', '^image-puller-.+-sa$') | list }}"
+          loop_control:
+            loop_var: legacy_binding
 
         - name: 2.0.1. PREP Get list of actual users currently in '{{ users_group }}' group
           ansible.builtin.uri:

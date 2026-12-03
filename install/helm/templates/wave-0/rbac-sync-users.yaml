@@ -38,9 +38,11 @@ rules:
 - apiGroups: [""]
   resources: ["namespaces"]
   verbs: ["get", "list", "watch", "delete", "update", "patch", "create"]
+# Only to remove the per-user image-puller ClusterRoleBindings of earlier versions: users now get
+# a RoleBinding in imagesNamespace (rbac-build-images.yaml).
 - apiGroups: ["rbac.authorization.k8s.io"]
   resources: ["clusterrolebindings"]
-  verbs: ["get", "list", "watch", "delete", "update", "patch", "create"]
+  verbs: ["get", "list", "delete"]
 - apiGroups: ["", "image.openshift.io"] # Core API and OpenShift Image API groups
   resources: ["imagestreams/layers"]
   verbs: ["get"]

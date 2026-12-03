@@ -2,7 +2,7 @@ apiVersion: image.openshift.io/v1
 kind: ImageStream
 metadata:
   name: obs-client-dotnet
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   {{- if .Values.annotationsWave0 }}
   annotations: {{- toYaml .Values.annotationsWave0 | nindent 4 }}
   {{- end }}
@@ -14,7 +14,7 @@ apiVersion: build.openshift.io/v1
 kind: BuildConfig
 metadata:
   name: obs-client-dotnet
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels:
     build: obs-client-dotnet
   {{- if .Values.annotationsWave0 }}
@@ -42,7 +42,7 @@ apiVersion: image.openshift.io/v1
 kind: ImageStream
 metadata:
   name: obs-client-node  
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels: 
     observability-demo-framework: cicd
   {{- if .Values.annotationsWave0 }}
@@ -56,7 +56,7 @@ apiVersion: build.openshift.io/v1
 kind: BuildConfig
 metadata:
   name: obs-client-node
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels:
     build: obs-client-node
     observability-demo-framework: cicd
@@ -85,7 +85,7 @@ apiVersion: image.openshift.io/v1
 kind: ImageStream
 metadata:
   name: obs-console
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels:
     observability-demo-framework: 'cicd'
   {{- if .Values.annotationsWave0 }}
@@ -99,7 +99,7 @@ apiVersion: build.openshift.io/v1
 kind: BuildConfig
 metadata:
   name: obs-console
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels:    
     build: obs-console
     observability-demo-framework: 'cicd'
@@ -129,7 +129,7 @@ apiVersion: image.openshift.io/v1
 kind: ImageStream
 metadata:
   name: obs-orchestrator
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels: 
     observability-demo-framework: 'cicd'
   {{- if .Values.annotationsWave0 }}
@@ -143,7 +143,7 @@ apiVersion: build.openshift.io/v1
 kind: BuildConfig
 metadata:
   name: obs-orchestrator
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels:
     build: obs-orchestrator
     observability-demo-framework: 'cicd'
@@ -172,7 +172,7 @@ apiVersion: image.openshift.io/v1
 kind: ImageStream
 metadata:
   name: obs-sync-users  
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels: 
     observability-demo-framework: 'users'
   {{- if .Values.annotationsWave0 }}
@@ -186,7 +186,7 @@ apiVersion: build.openshift.io/v1
 kind: BuildConfig
 metadata:
   name: obs-sync-users
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.imagesNamespace }}
   labels:
     build: obs-sync-users
     observability-demo-framework: 'cicd'

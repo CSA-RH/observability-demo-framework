@@ -102,7 +102,8 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ### Phase 3 - Installation experience
 
-- [ ] Namespace split step 3: builds to `obs-images`, with Quay publishing.
+- [ ] Quay publishing (`quay.io/rh-ee-apalma`, public images): the CI and credential model is being
+      evaluated (shared GitHub repository, push limited to `main`, nothing else in the Quay org).
 - [ ] One Helm chart per module (`minio`, `loki`, `tempo`, `otel`, later `service-mesh`), operands
       only; split from the `install/gitops/opentelemetry/chart` chart.
 - [ ] One Argo CD Application per operator, each with the RBAC for its operand CRs.
@@ -185,6 +186,9 @@ for `AdminPage`, `AgentInfo` and `LayoutCanvas`, which also fixed three error-pa
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack
   work on fresh clusters.
+- Namespace split step 3: builds (BuildConfigs, ImageStreams, bootstrap build Jobs) in
+  `obs-images`; `obs-lab` and each user's default ServiceAccount get pull access there through
+  RoleBindings (replacing a cluster-wide image-puller ClusterRoleBinding per user).
 - Console runtime configuration: `/config.js` written at container start from the Deployment's
   environment instead of Vite build args, so the console image is cluster-independent.
 - Logging and tracing stack as a Helm chart (`install/gitops/opentelemetry/chart`, PR #113) with one

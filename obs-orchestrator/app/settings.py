@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     image_namespace: Optional[str] = None
     """Registry namespace/organisation of the agent and sync-users images. Unset: app_namespace."""
 
+    # --- Startup
+    reconcile_users_on_start: bool = True
+    """Run the user sync once at startup when users exist, so an upgrade applies what a sync
+    creates (e.g. image pull access) to existing users."""
+
     # --- Logging
     log_level: str = "INFO"
     log_format: str = "json"

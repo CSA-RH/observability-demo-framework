@@ -5,6 +5,9 @@ applicationNamespace: obs-lab
 idpNamespace: obs-idp
 # User namespaces are <userNamespacePrefix><username>, labelled observability-demo-framework=users.
 userNamespacePrefix: obs-usr-
+# In-cluster builds: BuildConfigs, ImageStreams and the bootstrap build Jobs. The lab core and the
+# user namespaces may only pull from it (unused when images.registry is set).
+imagesNamespace: obs-images
 
 jobKeycloakCertServiceAccount: job-keycloak-cert-generator-sa
 jobBuildImagesServiceAccount: build-image-sa
@@ -35,7 +38,7 @@ annotationsWave4:
 
 # Container images for the application Deployments.
 # registry: leave empty to use the in-cluster registry populated by the BuildConfigs
-#   (image-registry.openshift-image-registry.svc:5000/<applicationNamespace>).
+#   (image-registry.openshift-image-registry.svc:5000/<imagesNamespace>).
 #   Set it (e.g. quay.io/<org>) once images are published externally.
 images:
   registry: ""

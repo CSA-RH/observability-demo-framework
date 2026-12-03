@@ -53,7 +53,8 @@ optional). Defaults in local mode:
 | `APP_NAMESPACE` | unset (namespace of the current kube context; in-cluster, the pod's namespace) |
 | `USER_NAMESPACE_PREFIX` | `obs-usr-` (user namespaces `obs-usr-<user>`) |
 | `IMAGE_REGISTRY` | `image-registry.openshift-image-registry.svc:5000` |
-| `IMAGE_NAMESPACE` | unset (`APP_NAMESPACE`); registry namespace of the agent and sync-users images |
+| `IMAGE_NAMESPACE` | unset (`APP_NAMESPACE`); registry namespace of the agent and sync-users images (the chart sets `obs-images`) |
+| `RECONCILE_USERS_ON_START` | `true`: at startup, run the user sync once if users exist (applies upgrades to existing users) |
 | `LOG_FORMAT` | `text` (`dev-start.sh`); the default, used on the cluster, is `json` (one object per line) |
 | `LOG_LEVEL` | `INFO` (`DEBUG` adds payload dumps) |
 
