@@ -19,7 +19,7 @@ user-workload resources, alerts, COO metrics).
 
 1. **Phase 3** modular install (one chart per module, Applications per operator, app-of-apps,
    Modules panel), then **Phase 4** capabilities and challenges.
-2. Maintenance: last-user cleanup in the sync playbook, `cross-spawn` dev dependency.
+2. Maintenance: `cross-spawn` dev dependency.
 
 ---
 
@@ -133,8 +133,6 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ### Maintenance
 
-- [ ] Sync playbook: deleting the last user leaves their namespace and Keycloak account (the user
-      block is skipped for an empty list).
 - [ ] Dismiss the `deepmerge` Dependabot alert (Jest config merging, dev-only, no patched release).
 - [ ] Console image: `npm ci` instead of `npm install`; pin `ubi9/nginx-124` so Dependabot tracks it.
 
