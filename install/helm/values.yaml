@@ -1,5 +1,7 @@
-# Lab core: orchestrator, console, state, user-sync Job (and Keycloak until it moves to idpNamespace).
+# Lab core: orchestrator, console, state, user-sync Job. Receives idp-data and the Keycloak CA
+# bundle (keycloak-route-ca-secret) published by the IdP bootstrap Jobs.
 applicationNamespace: obs-lab
+# Identity provider: RHBK operator, Keycloak (route oauth-<idpNamespace>.<apps domain>), PostgreSQL.
 idpNamespace: obs-idp
 # User namespaces are <userNamespacePrefix><username>, labelled observability-demo-framework=users.
 userNamespacePrefix: obs-usr-

@@ -35,6 +35,14 @@ spec:
       - CreateNamespace=true
       # Keep the image digest set by the image triggers (see ignoreDifferences) on every sync.
       - RespectIgnoreDifferences=true
+    # Argo CD gets its permissions on obs-idp (managed-by label) a few seconds after creating it;
+    # retry instead of failing the first sync of a fresh install.
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
     managedNamespaceMetadata:
       labels:
         argocd.argoproj.io/managed-by: openshift-gitops

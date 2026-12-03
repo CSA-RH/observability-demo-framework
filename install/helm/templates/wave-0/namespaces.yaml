@@ -11,3 +11,6 @@ metadata:
   name: {{ .Values.idpNamespace }}
   labels:
     argocd.argoproj.io/managed-by: openshift-gitops
+  annotations:
+    # Before the wave-0 Keycloak resources it holds (Argo CD manages it through the label above).
+    argocd.argoproj.io/sync-wave: "-1"

@@ -7,19 +7,19 @@ metadata:
     {{- toYaml .Values.annotationsWave0 | nindent 4 }}
     {{- end }}
   name: keycloak-operator-group
+  namespace: {{ .Values.idpNamespace }}
 spec:
   targetNamespaces:
-  - {{ .Values.applicationNamespace }}
+  - {{ .Values.idpNamespace }}
 ---
 apiVersion: operators.coreos.com/v1alpha1
 kind: Subscription
 metadata:
-  labels:
-    operators.coreos.com/rhbk-operator.keycloak: ""
   {{- if .Values.annotationsWave0 }}
   annotations: {{- toYaml .Values.annotationsWave0 | nindent 4 }}
   {{- end }}
   name: rhbk-operator
+  namespace: {{ .Values.idpNamespace }}
 spec:
   channel: stable-v26.6
   installPlanApproval: Automatic

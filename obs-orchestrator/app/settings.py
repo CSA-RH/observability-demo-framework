@@ -40,7 +40,8 @@ class Settings(BaseSettings):
 
     # --- Namespace layout and images
     app_namespace: Optional[str] = None
-    """Namespace of the lab core (orchestrator, users ConfigMap, sync Job, `idp-data`).
+    """Namespace of the lab core (orchestrator, users ConfigMap, sync Job, `idp-data` published by
+    the IdP bootstrap).
     Unset: the namespace the orchestrator runs in (service account, or kube context locally)."""
     user_namespace_prefix: str = "obs-usr-"
     """User namespaces are `<prefix><username>` (labelled `observability-demo-framework=users`)."""

@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: keycloak-bootstrap-sa
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.idpNamespace }}
   {{- if .Values.annotationsWave2 }}
   annotations: {{- toYaml .Values.annotationsWave2 | nindent 4 }}
   {{- end }}
@@ -11,26 +11,62 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: keycloak-bootstrap-role
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.idpNamespace }}
   {{- if .Values.annotationsWave2 }}
   annotations: {{- toYaml .Values.annotationsWave2 | nindent 4 }}
   {{- end }}  
 rules:
+# IdP namespace: the Keycloak route and its initial admin credentials.
 - apiGroups: [""]
   resources: ["secrets"]
-  verbs: ["get", "list", "create"]
-- apiGroups: [""]
-  resources: ["configmaps"]
-  verbs: ["get", "list", "create", "patch"]
+  resourceNames: ["idp-server-initial-admin"]
+  verbs: ["get"]
 - apiGroups: ["route.openshift.io"]
   resources: ["routes"]
   verbs: ["get", "list"]
+---
+# App namespace: the bootstrap publishes `idp-data` (automation client, read by the user-sync Job)
+# and the lab admin credentials there.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: keycloak-bootstrap-publish
+  namespace: {{ .Values.applicationNamespace }}
+  {{- if .Values.annotationsWave2 }}
+  annotations: {{- toYaml .Values.annotationsWave2 | nindent 4 }}
+  {{- end }}
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  resourceNames: ["idp-data"]
+  verbs: ["get", "patch", "update"]
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["obs-lab-admin-creds"]
+  verbs: ["get"]
+- apiGroups: [""]
+  resources: ["configmaps", "secrets"]
+  verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: keycloak-bootstrap-publish
+  namespace: {{ .Values.applicationNamespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: keycloak-bootstrap-publish
+subjects:
+- kind: ServiceAccount
+  name: keycloak-bootstrap-sa
+  namespace: {{ .Values.idpNamespace }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: keycloak-bootstrap-binding
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.idpNamespace }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -43,7 +79,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: keycloak-bootstrap-script
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.idpNamespace }}
   {{- if .Values.annotationsWave2 }}
   annotations: {{- toYaml .Values.annotationsWave2 | nindent 4 }}
   {{- end }}
@@ -53,8 +89,9 @@ data:
     set -e
     set -o pipefail
     
-    # This env var is injected by the Job spec (Downward API)
-    echo "Using namespace: $NAMESPACE"
+    # NAMESPACE (Downward API): the IdP namespace, where Keycloak runs.
+    # APP_NAMESPACE: the lab core, where idp-data and the admin Secret are published.
+    echo "Keycloak namespace: $NAMESPACE, publishing into: $APP_NAMESPACE"
     
     # --- 1. Define Variables ---
     PRIMARY_REALM="csa"
@@ -210,8 +247,8 @@ data:
       "$KEYCLOAK_URL/admin/realms/$PRIMARY_REALM/clients/$CLIENT_UUID/client-secret" \
       -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r .value)
     
-    echo "Creating ConfigMap '$AUTOMATION_CLIENT_CM' in namespace '$NAMESPACE'..."
-    cat <<EOF | oc apply -n $NAMESPACE -f -
+    echo "Creating ConfigMap '$AUTOMATION_CLIENT_CM' in namespace '$APP_NAMESPACE'..."
+    cat <<EOF | oc apply -n $APP_NAMESPACE -f -
     apiVersion: v1
     data:
       client_id: $SERVICE_CLIENT_ID
@@ -263,8 +300,8 @@ data:
       echo "Role '$PORTAL_ADMIN_ROLE' already exists."
     fi
     
-    echo "Checking for K8s secret '$PORTAL_ADMIN_SECRET' in namespace '$NAMESPACE'..."
-    if oc get secret $PORTAL_ADMIN_SECRET -n $NAMESPACE > /dev/null 2>&1; then
+    echo "Checking for K8s secret '$PORTAL_ADMIN_SECRET' in namespace '$APP_NAMESPACE'..."
+    if oc get secret $PORTAL_ADMIN_SECRET -n $APP_NAMESPACE > /dev/null 2>&1; then
       echo "Secret '$PORTAL_ADMIN_SECRET' already exists. Assuming user '$PORTAL_ADMIN_USER' is configured."
     else
       echo "Secret '$PORTAL_ADMIN_SECRET' not found. Creating user and secret..."
@@ -320,7 +357,7 @@ data:
         echo "Password for user '$PORTAL_ADMIN_USER' reset and profile updated."
       fi
       
-      oc create secret generic $PORTAL_ADMIN_SECRET -n $NAMESPACE \
+      oc create secret generic $PORTAL_ADMIN_SECRET -n $APP_NAMESPACE \
         --from-literal=username=$PORTAL_ADMIN_USER \
         --from-literal=password=$NEW_ADMIN_PASS
       echo "K8s secret '$PORTAL_ADMIN_SECRET' created."
@@ -416,7 +453,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: bootstrap-keycloak-realm
-  namespace: {{ .Values.applicationNamespace }}
+  namespace: {{ .Values.idpNamespace }}
   annotations:
     {{- if .Values.annotationsWave3 }}
     {{- toYaml .Values.annotationsWave3 | nindent 4 }}
@@ -440,6 +477,8 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.namespace
+        - name: APP_NAMESPACE
+          value: {{ .Values.applicationNamespace | quote }}
               
         command:
         - /bin/bash
