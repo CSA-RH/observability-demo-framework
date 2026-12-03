@@ -9,6 +9,8 @@ import logging
 
 log = logging.getLogger(__name__)
 
+AGENT_PORT = 8080
+
 
 class AgentRequestError(Exception):
     def __init__(self, status: int, message: str):
@@ -19,15 +21,17 @@ class AgentRequestError(Exception):
 
 class OpenShiftAgentManager(AgentManagerInterface):
 
-    def __init__(self):
+    def __init__(self, port: int = AGENT_PORT):
+        """`port`: the agents' HTTP port (fixed in the cluster; tests point it at a local server)."""
         log.info("Starting OpenShift Agent Manager")
+        self._port = port
     
     def get_agent_metrics(self, user_id, id):
         log.info(f"Agent {id}. Getting metrics")
         
         json_result = []
+        conn = http.client.HTTPConnection(host=id, port=self._port, timeout=1)
         try:
-            conn = http.client.HTTPConnection(host=id, port=8080, timeout=1)
             conn.request("GET", "/metrics")
             
             response = conn.getresponse()
@@ -95,7 +99,7 @@ class OpenShiftAgentManager(AgentManagerInterface):
         return result["body"]
 
     def __request_agent_metric(self, agent_dns: str, method: str, full_path: str) -> dict:
-        conn = http.client.HTTPConnection(host=agent_dns, port=8080, timeout=1)
+        conn = http.client.HTTPConnection(host=agent_dns, port=self._port, timeout=1)
         try:
             conn.request(method, full_path)
             log.info(f"Requested: {method} {full_path}")
@@ -132,8 +136,8 @@ class OpenShiftAgentManager(AgentManagerInterface):
             "count": kick_initial_count        
         }
         json_agent_kick_payload = json.dumps(agent_kick_payload)
+        conn = http.client.HTTPConnection(agent_dns, self._port, timeout=2)
         try:
-            conn = http.client.HTTPConnection(agent_dns, 8080, timeout=2)
             headers = {
                 'Content-Type': 'application/json'
             }
@@ -168,8 +172,8 @@ class OpenShiftAgentManager(AgentManagerInterface):
             "port": 8080
         }
         json_next_hop_address = json.dumps(next_hop_address)
+        conn = http.client.HTTPConnection(sourceAgent, self._port, timeout=2)
         try:
-            conn = http.client.HTTPConnection(sourceAgent, 8080, timeout=2)
             headers = {
                 'Content-Type': 'application/json'
             }
