@@ -53,10 +53,12 @@
 
     - name: Inform if no users are to be processed
       debug:
-        msg: "No users found in generated_users list (either from new generation or loaded from ConfigMap). Subsequent user-specific tasks will be skipped."
+        msg: "No users in the registry: only the cleanup runs (stale namespaces and Keycloak users are removed)."
       when: generated_users | length == 0
 
-    # --- USER-SPECIFIC OPERATIONS (Run only if generated_users is not empty) ---
+    # --- USER OPERATIONS ---
+    # Also run with an empty registry: deleting the last user must still remove its namespace and
+    # Keycloak account (phases 1 and 2 compare the current state with the desired, empty, list).
     - name: "Perform operations for users (Keycloak, Namespaces, RBAC, OTel)"
       block:
         - name: Get access token from Keycloak
@@ -417,4 +419,3 @@
               }}
           when: stale_user_result.json | length > 0
 
-      when: generated_users | length > 0 # This condition applies to the entire block of user operations
