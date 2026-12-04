@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     user_namespace_prefix: str = "obs-usr-"
     """User namespaces are `<prefix><username>` (labelled `observability-demo-framework=users`)."""
     image_registry: str = INTERNAL_REGISTRY
+    image_tag: str = "latest"
+    """Tag of the agent and sync-users images: `latest` with in-cluster builds, the release
+    (e.g. `v1.2.0`, same as the chart) with images from a registry."""
     image_namespace: Optional[str] = None
     """Registry namespace/organisation of the agent and sync-users images. Unset: app_namespace."""
 
@@ -116,9 +119,17 @@ class NamespaceLayout:
         """Images are built in-cluster into ImageStreams of `image_namespace`."""
         return self._settings.image_registry.rstrip("/") == INTERNAL_REGISTRY
 
+    @property
+    def image_tag(self) -> str:
+        return self._settings.image_tag
+
+    def image_stream_tag(self, name: str) -> str:
+        """`<name>:<tag>`, the ImageStreamTag an in-cluster build updates."""
+        return f"{name}:{self.image_tag}"
+
     def image(self, name: str) -> str:
-        """Fully-qualified image reference, e.g. `<registry>/<namespace>/obs-sync-users`."""
-        return f"{self._settings.image_registry}/{self.image_namespace}/{name}"
+        """Fully-qualified image reference, e.g. `<registry>/<namespace>/obs-sync-users:<tag>`."""
+        return f"{self._settings.image_registry}/{self.image_namespace}/{self.image_stream_tag(name)}"
 
 
 settings = Settings()
