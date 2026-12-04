@@ -1,3 +1,7 @@
+# Official install of the lab core: a release (Git tag) with its published images from
+# quay.io/observability-lab. Argo CD enforces exactly these images. To upgrade, change both
+# values to the new release. For development (in-cluster builds of a branch), use
+# observability-lab-base-dev.yaml instead (same Application name: a cluster runs one of them).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -9,32 +13,23 @@ spec:
   project: default
   source:  
     repoURL: https://github.com/CSA-RH/observability-demo-framework.git
-    targetRevision: main
+    targetRevision: v0.1.0
     path: install/helm
+    helm:
+      parameters:
+        - name: images.registry
+          value: quay.io/observability-lab
+        - name: images.tag
+          value: v0.1.0
   destination:
     server: https://kubernetes.default.svc
     namespace: obs-lab
-  # With in-cluster builds, a finished build rolls these Deployments out: the OpenShift image trigger
-  # replaces `:latest` with the new digest. That is not drift, so self-heal must not revert it.
-  ignoreDifferences:
-    - group: apps
-      kind: Deployment
-      name: obs-console
-      jqPathExpressions:
-        - .spec.template.spec.containers[].image
-    - group: apps
-      kind: Deployment
-      name: obs-orchestrator
-      jqPathExpressions:
-        - .spec.template.spec.containers[].image
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-      # Keep the image digest set by the image triggers (see ignoreDifferences) on every sync.
-      - RespectIgnoreDifferences=true
     # Argo CD gets its permissions on obs-idp (managed-by label) a few seconds after creating it;
     # retry instead of failing the first sync of a fresh install.
     retry:

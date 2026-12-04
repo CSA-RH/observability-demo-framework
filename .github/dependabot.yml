@@ -8,6 +8,7 @@ updates:
     directories:
       - /obs-orchestrator/app      # runtime (requirements.txt)
       - /obs-orchestrator          # tests (requirements-dev.txt)
+      - /obs-sync-users            # user-sync runner (ansible-core, kubernetes)
     schedule:
       interval: weekly
     groups:

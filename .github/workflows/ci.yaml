@@ -17,18 +17,23 @@ jobs:
       - uses: azure/setup-helm@v5
       - name: Lint
         run: helm lint install/helm
-      - name: Render (development mode: in-cluster builds)
+      - name: "Render (development mode: in-cluster builds)"
         run: |
           out=$(helm template ci install/helm)
           grep -q "kind: BuildConfig" <<<"$out"
           grep -q "image-registry.openshift-image-registry.svc:5000/obs-images/obs-console:latest" <<<"$out"
-      - name: Render (official mode: registry images, pinned tag)
+      - name: "Render (official mode: registry images, pinned tag)"
         run: |
           out=$(helm template ci install/helm --set images.registry=quay.io/example --set images.tag=v1.2.0)
-          ! grep -qE "kind: BuildConfig|kind: ImageStream$|obs-images|image.openshift.io/triggers" <<<"$out"
+          if grep -qE "kind: BuildConfig|kind: ImageStream$|obs-images|image.openshift.io/triggers" <<<"$out"; then
+            echo "official mode must not render in-cluster build objects or image triggers"; exit 1
+          fi
           grep -q "image: quay.io/example/obs-orchestrator:v1.2.0" <<<"$out"
       - name: Official mode without a tag fails
-        run: "! helm template ci install/helm --set images.registry=quay.io/example > /dev/null 2>&1"
+        run: |
+          if helm template ci install/helm --set images.registry=quay.io/example > /dev/null 2>&1; then
+            echo "images.registry without images.tag must fail"; exit 1
+          fi
       - name: Lint (logging and tracing stack)
         run: helm lint install/gitops/opentelemetry/chart
       - name: Render (logging and tracing stack, every platform Application)

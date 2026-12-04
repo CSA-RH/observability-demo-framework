@@ -102,8 +102,6 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ### Phase 3 - Installation experience
 
-- [ ] Quay publishing (`quay.io/rh-ee-apalma`, public images): the CI and credential model is being
-      evaluated (shared GitHub repository, push limited to `main`, nothing else in the Quay org).
 - [ ] One Helm chart per module (`minio`, `loki`, `tempo`, `otel`, later `service-mesh`), operands
       only; split from the `install/gitops/opentelemetry/chart` chart.
 - [ ] One Argo CD Application per operator, each with the RBAC for its operand CRs.
@@ -112,8 +110,6 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 - [ ] Orchestrator `ModuleService` (create/delete module Applications, report status) and an Admin
       panel "Modules" section.
 - [ ] Generated MinIO credentials instead of hardcoded ones.
-- [ ] Images built in CI and published to Quay; in-cluster BuildConfigs become optional (and the
-      `bootstrap-build-*` Jobs, deliberately not Sync hooks, go away).
 - [ ] Consolidate duplicated wave hooks (operator-check Jobs).
 - [ ] Document install / uninstall / upgrade; uninstall cleanup Job.
 
@@ -186,6 +182,10 @@ for `AdminPage`, `AgentInfo` and `LayoutCanvas`, which also fixed three error-pa
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack
   work on fresh clusters.
+- Images published by CI to `quay.io/observability-lab` (public, amd64 + arm64) on `main` and `v*`
+  tags with keyless Quay robot federation (GitHub OIDC, `quay-publish` environment); no
+  `registry.redhat.io` base images any more. The official Application installs a release from Quay;
+  in-cluster builds only in development mode.
 - Install modes: `images.registry` empty = development (in-cluster builds in `obs-images`, image
   triggers, `observability-lab-base-dev.yaml`), set = official (registry images, `images.tag`
   required, no build objects); the orchestrator starts agents and the sync Job with the same
