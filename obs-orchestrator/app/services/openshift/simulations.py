@@ -19,9 +19,9 @@ METRICS_PORT = 8081
 
 # Agent type -> (image, OpenTelemetry auto-instrumentation annotation). Anything else is Node.js.
 AGENT_RUNTIMES = {
-    "waiter": ("obs-client-dotnet:latest", "instrumentation.opentelemetry.io/inject-dotnet"),
+    "waiter": ("obs-client-dotnet", "instrumentation.opentelemetry.io/inject-dotnet"),
 }
-DEFAULT_RUNTIME = ("obs-client-node:latest", "instrumentation.opentelemetry.io/inject-nodejs")
+DEFAULT_RUNTIME = ("obs-client-node", "instrumentation.opentelemetry.io/inject-nodejs")
 INSTRUMENTATION = "obs-otel/instrumentation"
 AGENT_CONTAINER = "core"
 IMAGE_TRIGGER_ANNOTATION = "image.openshift.io/triggers"
@@ -48,7 +48,8 @@ class OpenShiftSimulationService(SimulationService):
         if not self._layout.uses_internal_registry:
             return {}
         trigger = {
-            "from": {"kind": "ImageStreamTag", "name": image, "namespace": self._layout.image_namespace},
+            "from": {"kind": "ImageStreamTag", "name": self._layout.image_stream_tag(image),
+                     "namespace": self._layout.image_namespace},
             "fieldPath": f'spec.template.spec.containers[?(@.name=="{AGENT_CONTAINER}")].image',
         }
         return {IMAGE_TRIGGER_ANNOTATION: json.dumps([trigger])}

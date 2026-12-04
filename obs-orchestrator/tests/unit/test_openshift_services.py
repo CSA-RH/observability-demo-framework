@@ -24,7 +24,7 @@ AGENTS = [
 @pytest.fixture
 def make_services(monkeypatch):
     def factory(**env):
-        for name in ("APP_NAMESPACE", "USER_NAMESPACE_PREFIX", "IMAGE_REGISTRY", "IMAGE_NAMESPACE",
+        for name in ("APP_NAMESPACE", "USER_NAMESPACE_PREFIX", "IMAGE_REGISTRY", "IMAGE_NAMESPACE", "IMAGE_TAG",
                      "KEYCLOAK_ISSUER", "HOSTNAME"):
             monkeypatch.delenv(name, raising=False)
         env.setdefault("APP_NAMESPACE", "obs-lab")
@@ -73,7 +73,7 @@ def test_default_layout(make_services, monkeypatch, no_lease):
 
     assert services.tenants.sync_users() is True
     image, env = sync_job(apis, "obs-lab")
-    assert image == "image-registry.openshift-image-registry.svc:5000/obs-lab/obs-sync-users"
+    assert image == "image-registry.openshift-image-registry.svc:5000/obs-lab/obs-sync-users:latest"
     assert env["APP_NAMESPACE"] == "obs-lab"
     assert env["USER_NAMESPACE_PREFIX"] == "obs-usr-"
     assert env["IMAGE_NAMESPACE"] == "obs-lab"  # in-cluster registry: users get pull access there
@@ -88,7 +88,7 @@ def test_configured_layout(make_services, no_lease):
 
     assert services.tenants.sync_users() is True
     image, env = sync_job(apis, "lab-core")
-    assert image == "quay.io/csa-rh/obs-sync-users"
+    assert image == "quay.io/csa-rh/obs-sync-users:latest"
     assert env["APP_NAMESPACE"] == "lab-core"
     assert env["USER_NAMESPACE_PREFIX"] == "lab-u-"
     assert env["IMAGE_NAMESPACE"] == ""  # external registry: nothing to grant
@@ -416,6 +416,27 @@ def test_sync_job_grants_pulls_from_the_images_namespace(make_services, no_lease
     services, apis, _ = make_services(APP_NAMESPACE="obs-lab", IMAGE_NAMESPACE="obs-images")
     assert services.tenants.sync_users() is True
     image, env = sync_job(apis, "obs-lab")
-    assert image == "image-registry.openshift-image-registry.svc:5000/obs-images/obs-sync-users"
+    assert image == "image-registry.openshift-image-registry.svc:5000/obs-images/obs-sync-users:latest"
     assert env["IMAGE_NAMESPACE"] == "obs-images"
+
+
+def test_released_images_use_the_image_tag(make_services, no_lease):
+    """Images from a registry: agents and the sync Job run the release, not `latest`; no triggers."""
+    services, apis, ns = make_services(IMAGE_REGISTRY="quay.io", IMAGE_NAMESPACE="observability-lab",
+                                       IMAGE_TAG="v1.2.0")
+    services.simulations.create_resources(USER, agents(), "coo")
+    images = {d["metadata"]["name"]: d["spec"]["template"]["spec"]["containers"][0]["image"]
+              for d in (apis.apps.deployments.get(ns, a["id"]) for a in AGENTS)}
+    assert images == {"customer-1": "quay.io/observability-lab/obs-client-node:v1.2.0",
+                      "waiter-1": "quay.io/observability-lab/obs-client-dotnet:v1.2.0"}
+    assert image_trigger(apis, ns, "customer-1") is None
+    assert services.tenants.sync_users() is True
+    image, _ = sync_job(apis, "obs-lab")
+    assert image == "quay.io/observability-lab/obs-sync-users:v1.2.0"
+
+
+def test_in_cluster_triggers_follow_the_image_tag(make_services):
+    services, apis, ns = make_services(IMAGE_TAG="dev")
+    services.simulations.create_resources(USER, agents(), "coo")
+    assert image_trigger(apis, ns, "customer-1")[0]["from"]["name"] == "obs-client-node:dev"
 
