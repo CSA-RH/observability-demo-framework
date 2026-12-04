@@ -9,8 +9,11 @@ RUN pip install --no-cache-dir -r /tmp/sync-users/requirements.txt \
          -p /usr/share/ansible/collections \
     && rm -rf /tmp/sync-users
 
-# OpenShift runs it with a random UID in group 0; ansible writes its temp files under $HOME.
-ENV HOME=/opt/app-root/src ANSIBLE_LOCAL_TEMP=/tmp/.ansible
+# OpenShift runs it with a random UID: ansible's home and temp directories (local and "remote",
+# here the same container) live under /tmp, which is always writable.
+ENV HOME=/tmp/ansible-home \
+    ANSIBLE_LOCAL_TEMP=/tmp/ansible-home/.ansible/tmp \
+    ANSIBLE_REMOTE_TMP=/tmp/ansible-home/.ansible/tmp
 USER 1001
 
 CMD ["/bin/bash"]
