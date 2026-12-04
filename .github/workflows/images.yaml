@@ -42,7 +42,7 @@ jobs:
     name: ${{ matrix.image }} (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     # Only publishing runs get the environment, and with it the right to mint a Quay token.
-    environment: ${{ github.event_name == 'pull_request' && '' || 'quay-publish' }}
+    environment: ${{ github.event_name != 'pull_request' && 'quay-publish' || '' }}
     permissions:
       contents: read
       id-token: write
