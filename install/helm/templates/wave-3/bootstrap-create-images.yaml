@@ -10,6 +10,7 @@ prunes the old one; otherwise nothing is re-run.
       (dict "job" "sync-users" "buildConfig" "obs-sync-users")
       (dict "job" "client-node" "buildConfig" "obs-client-node")
       (dict "job" "client-dotnet" "buildConfig" "obs-client-dotnet") }}
+{{- if not .Values.images.registry }}{{- /* in-cluster builds only (development mode) */}}
 {{- range $build := $builds }}
 {{- $spec := include "obs.buildJobSpec" (dict "buildConfig" $build.buildConfig) }}
 ---
@@ -26,6 +27,7 @@ metadata:
   {{- end }}
 spec:
 {{ $spec | indent 2 }}
+{{- end }}
 {{- end }}
 
 {{- define "obs.buildJobSpec" }}

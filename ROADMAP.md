@@ -186,6 +186,10 @@ for `AdminPage`, `AgentInfo` and `LayoutCanvas`, which also fixed three error-pa
 **Phase 3 so far** (PRs #68, #69, #72, #80).
 - `observability-lab-operators` Application (Subscriptions + Argo CD RBAC) makes the OTel stack
   work on fresh clusters.
+- Install modes: `images.registry` empty = development (in-cluster builds in `obs-images`, image
+  triggers, `observability-lab-base-dev.yaml`), set = official (registry images, `images.tag`
+  required, no build objects); the orchestrator starts agents and the sync Job with the same
+  registry and tag (`IMAGE_TAG`).
 - Namespace split step 3: builds (BuildConfigs, ImageStreams, bootstrap build Jobs) in
   `obs-images`; `obs-lab` and each user's default ServiceAccount get pull access there through
   RoleBindings (replacing a cluster-wide image-puller ClusterRoleBinding per user).

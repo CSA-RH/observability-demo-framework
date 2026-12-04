@@ -1,3 +1,5 @@
+{{- /* In-cluster builds only (development mode: images.registry empty). */ -}}
+{{- if not .Values.images.registry }}
 apiVersion: image.openshift.io/v1
 kind: ImageStream
 metadata:
@@ -26,7 +28,7 @@ spec:
   output:
     to:
       kind: ImageStreamTag
-      name: obs-client-dotnet:latest
+      name: obs-client-dotnet:{{ include "obs.imageTag" . }}
   source:    
     type: Git
     git: 
@@ -69,7 +71,7 @@ spec:
   output:
     to:
       kind: ImageStreamTag
-      name: obs-client-node:latest
+      name: obs-client-node:{{ include "obs.imageTag" . }}
   source:    
     type: Git
     git: 
@@ -112,7 +114,7 @@ spec:
   output:
     to:
       kind: ImageStreamTag
-      name: obs-console:latest
+      name: obs-console:{{ include "obs.imageTag" . }}
   source:
     type: Git
     git: 
@@ -156,7 +158,7 @@ spec:
   output:
     to:
       kind: ImageStreamTag
-      name: obs-orchestrator:latest
+      name: obs-orchestrator:{{ include "obs.imageTag" . }}
   source:    
     type: Git
     git: 
@@ -199,7 +201,7 @@ spec:
   output:
     to:
       kind: ImageStreamTag
-      name: obs-sync-users:latest
+      name: obs-sync-users:{{ include "obs.imageTag" . }}
   source:
     type: Git
     git: 
@@ -210,3 +212,4 @@ spec:
     dockerStrategy: 
       dockerfilePath: Dockerfile
     type: Docker
+{{- end }}

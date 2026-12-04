@@ -90,11 +90,18 @@ spec:
           value: {{ .Values.applicationNamespace | quote }}
         - name: USER_NAMESPACE_PREFIX
           value: {{ .Values.userNamespacePrefix | quote }}
-        {{- if not .Values.images.registry }}
-        # Agents and the user-sync Job use the ImageStreams of the images namespace.
+        # Images the orchestrator starts (agents, user-sync Job): same source and tag as the chart's.
+        {{- if .Values.images.registry }}
+        - name: IMAGE_REGISTRY
+          value: {{ include "obs.registryHost" . | quote }}
+        - name: IMAGE_NAMESPACE
+          value: {{ include "obs.registryNamespace" . | quote }}
+        {{- else }}
         - name: IMAGE_NAMESPACE
           value: {{ .Values.imagesNamespace | quote }}
         {{- end }}
+        - name: IMAGE_TAG
+          value: {{ include "obs.imageTag" . | quote }}
         - name: KEYCLOAK_ISSUER
           valueFrom:
             secretKeyRef:

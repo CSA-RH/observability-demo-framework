@@ -129,13 +129,35 @@ Main chart values (`install/helm/values.yaml`):
 | `imagesNamespace` | `obs-images` | In-cluster builds: BuildConfigs, ImageStreams and the bootstrap build Jobs; consumers may only pull from it |
 | `userNamespacePrefix` | `obs-usr-` | User namespaces are `<prefix><username>`, found by the label `observability-demo-framework=users` |
 | `idpNamespace` | `obs-idp` | Namespace for the identity provider: RHBK operator, Keycloak (`https://oauth-obs-idp.<apps-domain>`), PostgreSQL. Its bootstrap Jobs publish `idp-data` and the CA bundle into `applicationNamespace` |
-| `images.registry` | _(empty)_ | Registry for app images. Empty means the in-cluster registry (`image-registry.openshift-image-registry.svc:5000/<applicationNamespace>`). Set it, e.g. `quay.io/<org>`, to use pre-built images. |
-| `images.{frontend,backend}.tag` | `latest` | Image tags |
+| `images.registry` | _(empty)_ | Install mode. Empty: development, images built in the cluster (`obs-images`). Set, e.g. `quay.io/<org>`: official, images pulled from that registry, no in-cluster builds |
+| `images.tag` | _(empty)_ | Tag of every lab image (console, orchestrator, agents, user-sync). Empty means `latest` in development; required with a registry (the release, e.g. `v1.2.0`) |
 
 > The console image is cluster-independent: it reads the API and Keycloak URLs at runtime from
 > `/config.js`, written at container start from the Deployment's environment (`OBS_API_URL`,
 > `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID`, filled from `keycloak-route-ca-secret`).
 > Local development (`npm start`) keeps using the `VITE_*` variables of the `.env` files.
+
+## Install modes and development workflow
+
+The chart has two modes, chosen by `images.registry`, each with its own base Application file
+(same Application name: a cluster runs one of them):
+
+| | Official | Development |
+|---|---|---|
+| Application | `observability-lab-base.yaml` (once images are published) | `observability-lab-base-dev.yaml` |
+| `targetRevision` | a release tag, e.g. `v1.2.0` | `main` or your branch |
+| Images | `images.registry=quay.io/<org>`, `images.tag=v1.2.0` | built in `obs-images`, `latest` |
+| Rollout | Argo CD enforces the exact image of the release | image triggers roll out each finished build (Argo CD ignores the `image` field) |
+
+The path of a change:
+
+1. **Code and unit tests** locally (see below; the console and the orchestrator run against mock
+   backends or a local Keycloak).
+2. **Integration on CRC:** point the development Application at your branch and build what you
+   changed from your checkout (`oc start-build <name> -n obs-images --from-repo=. --commit=HEAD`).
+3. **Pull request:** CI runs the tests and renders the chart in both modes.
+4. **Release:** a Git tag `vX.Y.Z` publishes the images with that tag; official installs point the
+   Application at the tag.
 
 ## Local development
 

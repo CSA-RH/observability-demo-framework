@@ -36,16 +36,18 @@ annotationsWave4:
   argocd.argoproj.io/sync-wave: "4"
 
 
-# Container images for the application Deployments.
-# registry: leave empty to use the in-cluster registry populated by the BuildConfigs
-#   (image-registry.openshift-image-registry.svc:5000/<imagesNamespace>).
-#   Set it (e.g. quay.io/<org>) once images are published externally.
+# Lab images: where they come from decides the install mode.
 images:
+  # Empty (development): images are built in the cluster from this repository (BuildConfigs and
+  #   ImageStreams in imagesNamespace) and image triggers roll them out.
+  # Set, e.g. quay.io/observability-lab (official installs): images are pulled from that registry;
+  #   no BuildConfigs, no build Jobs, no imagesNamespace.
   registry: ""
+  # Tag of every lab image (console, orchestrator, agents, user-sync). Empty in development means
+  # `latest`; required with a registry: the release, e.g. v1.2.0 (same as the Git tag).
+  tag: ""
   pullPolicy: Always
   frontend:
     name: obs-console
-    tag: latest
   backend:
     name: obs-orchestrator
-    tag: latest
