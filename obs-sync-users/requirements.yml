@@ -1,0 +1,4 @@
+# Ansible collections used by the user-sync playbook.
+collections:
+  - name: kubernetes.core
+    version: 6.6.0

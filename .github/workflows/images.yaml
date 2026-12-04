@@ -1,0 +1,114 @@
+name: Images
+
+# Builds the five lab images for amd64 and arm64 (native runners, no emulation).
+# - Pull requests: build only (validates the Dockerfiles; no credentials involved).
+# - main and v* tags: publish to quay.io/observability-lab, public, with keyless authentication:
+#   the job runs in the `quay-publish` environment (allowed for `main` and `v*` tags only) and
+#   exchanges its GitHub OIDC token for a one-hour token of the robot
+#   observability-lab+github-builder, whose Quay federation trusts exactly
+#   repo:CSA-RH@136325362/observability-demo-framework@869568145:environment:quay-publish.
+#   No secret is stored in GitHub.
+#
+# Tags: main -> <12-char commit> and `main`; vX.Y.Z -> `vX.Y.Z` and `latest`. Each multi-arch tag
+# points at per-architecture images tagged <12-char commit>-amd64 / -arm64.
+
+on:
+  pull_request:
+    paths:
+      - obs-orchestrator/app/**
+      - obs-console/**
+      - obs-sync-users/**
+      - obs-clients/obs-client-api-node/**
+      - obs-clients/obs-client-api-dotnet/**
+      - .github/workflows/images.yaml
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: quay.io/observability-lab
+  QUAY_ROBOT: observability-lab+github-builder
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: ${{ matrix.image }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    # Only publishing runs get the environment, and with it the right to mint a Quay token.
+    environment: ${{ github.event_name == 'pull_request' && '' || 'quay-publish' }}
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [obs-orchestrator, obs-console, obs-sync-users, obs-client-node, obs-client-dotnet]
+        arch: [amd64, arm64]
+        include:
+          - {image: obs-orchestrator, context: obs-orchestrator/app}
+          - {image: obs-console, context: obs-console}
+          - {image: obs-sync-users, context: obs-sync-users}
+          - {image: obs-client-node, context: obs-clients/obs-client-api-node}
+          - {image: obs-client-dotnet, context: obs-clients/obs-client-api-dotnet}
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME}" \
+            -t "${REGISTRY}/${{ matrix.image }}:${GITHUB_SHA::12}-${{ matrix.arch }}" \
+            "${{ matrix.context }}"
+
+      - name: Quay token (keyless)
+        if: github.event_name != 'pull_request'
+        run: ./.github/scripts/quay-login.sh
+
+      - name: Push
+        if: github.event_name != 'pull_request'
+        run: docker push "${REGISTRY}/${{ matrix.image }}:${GITHUB_SHA::12}-${{ matrix.arch }}"
+
+  publish:
+    name: ${{ matrix.image }} (multi-arch tags)
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    environment: quay-publish
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [obs-orchestrator, obs-console, obs-sync-users, obs-client-node, obs-client-dotnet]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Quay token (keyless)
+        run: ./.github/scripts/quay-login.sh
+
+      - name: Multi-arch tags
+        run: |
+          src="${REGISTRY}/${{ matrix.image }}:${GITHUB_SHA::12}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tags=("${GITHUB_REF_NAME}" latest)
+          else
+            tags=("${GITHUB_SHA::12}" main)
+          fi
+          args=()
+          for tag in "${tags[@]}"; do args+=(-t "${REGISTRY}/${{ matrix.image }}:${tag}"); done
+          docker buildx imagetools create "${args[@]}" "${src}-amd64" "${src}-arm64"
+          for tag in "${tags[@]}"; do
+            docker buildx imagetools inspect "${REGISTRY}/${{ matrix.image }}:${tag}" | head -n 3
+          done

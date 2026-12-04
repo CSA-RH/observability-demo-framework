@@ -67,11 +67,15 @@ a fresh CRC (8 CPUs, 24 GB RAM, 120 GB disk, cluster monitoring enabled).
 
 1. **Foundations and application** (`observability-lab-base`). The Helm chart in `install/helm`
    installs the Red Hat build of Keycloak and Cluster Observability operators, Keycloak with its
-   realm and generated secrets, builds the images in-cluster and deploys the app, in Argo CD sync
-   waves 0-4 (5-10 minutes):
+   realm and generated secrets, and the app, in Argo CD sync waves 0-4. Apply one of the two
+   files (see [Install modes](#install-modes-and-development-workflow)):
 
    ```bash
+   # Official: a release with its published images from quay.io/observability-lab (a few minutes)
    oc apply -f install/gitops/base/observability-lab-base.yaml
+
+   # Development: main (or your branch) with images built in the cluster (10-15 minutes)
+   oc apply -f install/gitops/base/observability-lab-base-dev.yaml
    ```
 
    Log in at `https://obs-console-obs-lab.<apps-domain>` as `admin` (password in Secret
@@ -144,7 +148,7 @@ The chart has two modes, chosen by `images.registry`, each with its own base App
 
 | | Official | Development |
 |---|---|---|
-| Application | `observability-lab-base.yaml` (once images are published) | `observability-lab-base-dev.yaml` |
+| Application | `observability-lab-base.yaml` | `observability-lab-base-dev.yaml` |
 | `targetRevision` | a release tag, e.g. `v1.2.0` | `main` or your branch |
 | Images | `images.registry=quay.io/<org>`, `images.tag=v1.2.0` | built in `obs-images`, `latest` |
 | Rollout | Argo CD enforces the exact image of the release | image triggers roll out each finished build (Argo CD ignores the `image` field) |
@@ -156,8 +160,16 @@ The path of a change:
 2. **Integration on CRC:** point the development Application at your branch and build what you
    changed from your checkout (`oc start-build <name> -n obs-images --from-repo=. --commit=HEAD`).
 3. **Pull request:** CI runs the tests and renders the chart in both modes.
-4. **Release:** a Git tag `vX.Y.Z` publishes the images with that tag; official installs point the
-   Application at the tag.
+4. **Merge to `main`:** the `Images` workflow publishes all five images to
+   `quay.io/observability-lab` as `<commit>` and `main` (amd64 and arm64).
+5. **Release:** a Git tag `vX.Y.Z` publishes them as `vX.Y.Z` and `latest`. Then update
+   `observability-lab-base.yaml` (`targetRevision` and `images.tag`) to the new version, so
+   official installs move to it.
+
+Publishing needs no stored credentials: the workflow runs in the `quay-publish` GitHub
+environment (allowed for `main` and `v*` tags only) and exchanges its OIDC token for a one-hour
+token of the Quay robot `observability-lab+github-builder`, whose federation trusts only that
+environment of this repository (see `.github/workflows/images.yaml`).
 
 ## Local development
 
