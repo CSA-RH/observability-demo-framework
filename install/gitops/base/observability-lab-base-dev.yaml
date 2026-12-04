@@ -1,0 +1,53 @@
+# Development install of the lab core: images built in the cluster (obs-images) from this
+# repository, rolled out by image triggers. Point targetRevision at your branch to try a change
+# end to end, then build what you changed from your checkout:
+#   oc start-build <obs-orchestrator|obs-console|obs-sync-users|obs-client-node|obs-client-dotnet> \
+#     -n obs-images --from-repo=. --commit=HEAD --follow
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: observability-lab-base
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  project: default
+  source:  
+    repoURL: https://github.com/CSA-RH/observability-demo-framework.git
+    targetRevision: main   # or your branch
+    path: install/helm
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: obs-lab
+  # With in-cluster builds, a finished build rolls these Deployments out: the OpenShift image trigger
+  # replaces `:latest` with the new digest. That is not drift, so self-heal must not revert it.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: obs-console
+      jqPathExpressions:
+        - .spec.template.spec.containers[].image
+    - group: apps
+      kind: Deployment
+      name: obs-orchestrator
+      jqPathExpressions:
+        - .spec.template.spec.containers[].image
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # Keep the image digest set by the image triggers (see ignoreDifferences) on every sync.
+      - RespectIgnoreDifferences=true
+    # Argo CD gets its permissions on obs-idp (managed-by label) a few seconds after creating it;
+    # retry instead of failing the first sync of a fresh install.
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+    managedNamespaceMetadata:
+      labels:
+        argocd.argoproj.io/managed-by: openshift-gitops

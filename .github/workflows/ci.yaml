@@ -17,10 +17,18 @@ jobs:
       - uses: azure/setup-helm@v5
       - name: Lint
         run: helm lint install/helm
-      - name: Render (default values)
-        run: helm template ci install/helm > /dev/null
-      - name: Render (external registry)
-        run: helm template ci install/helm --set images.registry=quay.io/example > /dev/null
+      - name: Render (development mode: in-cluster builds)
+        run: |
+          out=$(helm template ci install/helm)
+          grep -q "kind: BuildConfig" <<<"$out"
+          grep -q "image-registry.openshift-image-registry.svc:5000/obs-images/obs-console:latest" <<<"$out"
+      - name: Render (official mode: registry images, pinned tag)
+        run: |
+          out=$(helm template ci install/helm --set images.registry=quay.io/example --set images.tag=v1.2.0)
+          ! grep -qE "kind: BuildConfig|kind: ImageStream$|obs-images|image.openshift.io/triggers" <<<"$out"
+          grep -q "image: quay.io/example/obs-orchestrator:v1.2.0" <<<"$out"
+      - name: Official mode without a tag fails
+        run: "! helm template ci install/helm --set images.registry=quay.io/example > /dev/null 2>&1"
       - name: Lint (logging and tracing stack)
         run: helm lint install/gitops/opentelemetry/chart
       - name: Render (logging and tracing stack, every platform Application)

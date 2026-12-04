@@ -1,3 +1,5 @@
+{{- /* In-cluster builds only (development mode: images.registry empty). */ -}}
+{{- if not .Values.images.registry }}
 {{- /*
 In-cluster builds live in imagesNamespace: the bootstrap build Jobs start the BuildConfigs there.
 Pulling is granted per consumer: the lab core (here) and each user's default ServiceAccount (a
@@ -106,3 +108,4 @@ subjects:
   - kind: ServiceAccount
     name: {{ .Values.jobSyncUsersServiceAccount }}
     namespace: {{ .Values.applicationNamespace }}
+{{- end }}
