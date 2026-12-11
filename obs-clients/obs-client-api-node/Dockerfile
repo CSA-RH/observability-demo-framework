@@ -1,5 +1,5 @@
 # Install the application dependencies in a full UBI Node docker image
-FROM registry.access.redhat.com/ubi9/nodejs-24:1796260603@sha256:31c6e7f104ba24988f4dfd42371ff7d55b841c67f4aba9cefb3d37c7dd1984e9
+FROM registry.access.redhat.com/ubi9/nodejs-24:1796911027@sha256:2e6b49344a03a78985a656df895f6a56433f09bdd7f6c5a727eda61800a33a89
 
 # Copy the manifest and the lockfile: the image gets exactly the audited dependency tree
 COPY package.json package-lock.json ./
@@ -8,7 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 # Copy the dependencies into a minimal Node.js image
-FROM registry.access.redhat.com/ubi9/nodejs-24-minimal:1796319465@sha256:bccd34f59371b649f448b37313c05491a564154ec87e40ba59734d930f4b7f25
+FROM registry.access.redhat.com/ubi9/nodejs-24-minimal:1796906962@sha256:48c70c95bf6b80cf679c85c9e0fd5b380103ae8e41ebbca34b070fa0d880925a
 
 # Install app dependencies
 COPY --from=0 /opt/app-root/src/node_modules /opt/app-root/src/node_modules

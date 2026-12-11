@@ -1,5 +1,5 @@
 # UBI 9 Python 3.12 from the public registry (no login: CI and any cluster can build it)
-FROM registry.access.redhat.com/ubi9/python-312:9.9-1796314436@sha256:6a56afa30bbafbda620f5c72de6b74272fd55efe7a2790432f6f33c1bf214485
+FROM registry.access.redhat.com/ubi9/python-312:1796923332@sha256:60c08b3414305643792fcd0eecec0060483782c382e5fff67ebdd032a55b03cb
 
 # Set the working directory
 WORKDIR /app
