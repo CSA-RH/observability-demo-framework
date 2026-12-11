@@ -1,8 +1,8 @@
 # Direct runtime dependencies, pinned. Bump deliberately and re-run the tests.
-fastapi==0.165.0
-uvicorn[standard]==0.55.0
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
 kubernetes==37.0.3
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
 PyJWT==2.15.1
 # RS256 support for PyJWT.
 cryptography==50.0.2
