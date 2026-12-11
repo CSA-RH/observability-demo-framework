@@ -1,5 +1,5 @@
 # Stage 1: Build the React app using Red Hat UBI Node.js 24 image
-FROM registry.access.redhat.com/ubi9/nodejs-24:1796260603@sha256:31c6e7f104ba24988f4dfd42371ff7d55b841c67f4aba9cefb3d37c7dd1984e9 AS build
+FROM registry.access.redhat.com/ubi9/nodejs-24:1796911027@sha256:2e6b49344a03a78985a656df895f6a56433f09bdd7f6c5a727eda61800a33a89 AS build
 
 # Set working directory
 WORKDIR /app
@@ -27,7 +27,7 @@ RUN chown -R 1001:0 /app
 USER 1001
 
 # Stage 2: Serve the React app using UBI9 Nginx (pinned tag@digest: Dependabot bumps it)
-FROM registry.access.redhat.com/ubi9/nginx-124:1796265226@sha256:49fbae3ebb6aa8be3944137abc5de4e6bca0b3aae731ef65797314eab65cf3ae
+FROM registry.access.redhat.com/ubi9/nginx-124:1796906613@sha256:b14b654f91fbb9343805419f8c22c5840ddc6e7956c1fbd92a02b42831da8aae
 
 # Use non-root user
 USER 1001
