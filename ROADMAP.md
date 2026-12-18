@@ -14,14 +14,18 @@ component and helper tests. The breaking release (fresh installs only) is comple
 per simulation (#114), `obs-lab` / `obs-usr-<name>` (#115) and Keycloak in `obs-idp` (#116).
 Dependencies are current and Dependabot keeps them so.
 
-First release `v0.1.0` (2026-12-04): images published by CI to `quay.io/observability-lab`,
-installed from Quay and validated on CRC. Every official Application is pinned to the release
-(CI checks they match) and a `v*` tag creates the GitHub Release.
+Releases: `v0.1.0` (2026-12-04, installed from Quay and validated on CRC) and `v0.1.1`
+(2026-12-18: dependency updates, every official Application pinned to the release, GitHub Release
+created by the tag). Official installs use these; `main` is now the `v0.2.0` work in progress.
+
+Generic agents (`v0.2.0`): design accepted, agent contract and Node.js agent v2 merged.
+**`main` is transitional:** a development install of `main` deploys Node agents the current
+orchestrator can't wire or kick (gauges, metrics and alerts still work) until the orchestrator PR.
 
 Last full validation on a fresh CRC: 2026-12-03, clean install of `main` with #117-#123 (install,
 users, simulations, metrics, logs, traces, console).
 
-**Next:** generic, discoverable agents (design in `docs/design/`, breaking: `v0.2.0`), then the rest
+**Next:** finish the generic agents (.NET agent, orchestrator, console, `v0.2.0`), then the rest
 of **Phase 3** modular install (one chart per module, Applications per operator, app-of-apps,
 Modules panel) and **Phase 4** capabilities and challenges.
 
@@ -107,11 +111,11 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ### Generic agents (v0.2.0, breaking)
 
-Design: [docs/design/agents-v2.md](docs/design/agents-v2.md). Decided 2026-12-18: synchronous HTTP
-only, live rewiring, restaurant kept as a template, old simulations not migrated.
+Design: [docs/design/agents-v2.md](docs/design/agents-v2.md) (#146). Decided 2026-12-18:
+synchronous HTTP only, live rewiring, restaurant kept as a template, old simulations not migrated.
 
-- [x] Agent contract (`obs-clients/contract/agent-api.yaml`) and black-box contract tests in CI.
-- [ ] Node.js agent v2 (contract tests blocking).
+- [x] Agent contract (`obs-clients/contract/agent-api.yaml`) and black-box contract tests in CI (#151).
+- [x] Node.js agent v2 (contract tests blocking) (#152, re-landed on `main` in this PR).
 - [ ] .NET agent v2 (contract tests blocking).
 - [ ] Orchestrator: nodes/edges model, runtimes catalogue, config push and reconcile, requests and
       load operations, templates.
@@ -133,7 +137,11 @@ only, live rewiring, restaurant kept as a template, old simulations not migrated
 
 ### Maintenance
 
-Nothing open; Dependabot proposes dependency and base image updates.
+- [ ] Tag ruleset restricting who may create, move or delete `v*` tags (repository setting).
+- [ ] `ansible-core` is held below 2.22 (#145): 2.22 needs Python 3.13 and no Python 3.13 UBI image
+      exists yet. Move the sync-users image when one does and drop the Dependabot ignore.
+
+Dependabot proposes dependency and base image updates.
 
 ### Phase 4 - Capabilities and gamification (first extracted service)
 
