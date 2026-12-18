@@ -1,0 +1,5 @@
+# Black-box agent contract tests (run.sh). Python 3.12+.
+httpx==0.29.0
+jsonschema==4.26.0
+pytest==9.2.0
+PyYAML==6.0.5

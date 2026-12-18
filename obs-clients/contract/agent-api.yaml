@@ -1,0 +1,359 @@
+openapi: 3.1.0
+info:
+  title: Observability Lab agent API
+  version: 1.0.0
+  description: |
+    The contract every agent runtime (Node.js, .NET, ...) implements. Design:
+    `docs/design/agents-v2.md`. Checked by the black-box suite in `obs-clients/contract/tests`.
+
+    - Port 8080 serves this API. Port 8081 serves Prometheus metrics (see `x-prometheus-metrics`).
+    - The agent's name is the `AGENT_NAME` environment variable (its Service name), falling back to
+      `HOSTNAME`.
+    - Every error body is `{"message": "..."}`.
+    - Trace context travels in the W3C `traceparent` header. OpenTelemetry auto-instrumentation
+      propagates it; agents never build their own spans.
+servers:
+  - url: http://{agent}:8080
+    variables:
+      agent: {default: localhost, description: "The agent's Service name"}
+# Agents are internal Services of the user namespace: no authentication.
+security: []
+x-prometheus-metrics:
+  port: 8081
+  path: /metrics
+  required:
+    - name: obs_lab_work_total
+      type: counter
+      labels: [status]
+      help: POST /work handled by this agent, by own status (WorkStatus)
+    - name: obs_lab_work_duration_seconds
+      type: histogram
+      labels: [status]
+      help: Duration of POST /work, downstream calls included
+    - name: obs_lab_downstream_calls_total
+      type: counter
+      labels: [peer, status]
+      help: Calls to downstream peers, by peer name and the hop's status
+  custom: Gauges created through /metrics/{metricName}, labelled metricOrigin="src"
+
+paths:
+  /:
+    get:
+      summary: Readiness
+      operationId: ready
+      responses:
+        "200":
+          description: The agent is ready to serve
+  /info:
+    get:
+      summary: Discovery
+      operationId: getInfo
+      responses:
+        "200":
+          description: What this agent is and what it can do
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentInfo"}
+  /config:
+    get:
+      summary: Current wiring and behaviour
+      operationId: getConfig
+      responses:
+        "200":
+          description: The current configuration, defaults filled in
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentConfig"}
+    put:
+      summary: Replace the configuration (live, idempotent)
+      operationId: putConfig
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AgentConfig"}
+      responses:
+        "200":
+          description: Applied; returns the configuration with defaults filled in
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AgentConfig"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+  /work:
+    post:
+      summary: Do one unit of work and call the downstream peers
+      operationId: work
+      description: |
+        Order: wait the configured latency; apply the fault (`hang`, `error`); roll `errorRate`;
+        if the agent has downstream peers, call them according to `routing` (unless `ttl` is 0, which
+        yields `ttl-exceeded` without calling anyone).
+
+        Downstream calls get `ttl - 1` and the remaining time budget minus 100 ms as their
+        `timeoutMs`, and that is also the HTTP timeout used for them, so a failure is reported by the
+        hop closest to it.
+
+        The body is always the result tree. HTTP status rolls the tree up: 200 when every status in
+        it is `ok` or `ttl-exceeded`; 500 when this agent's own status is `error`; 502 when this
+        agent is fine but something downstream is not.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkRequest"}
+      responses:
+        "200":
+          description: The whole tree succeeded
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/WorkResult"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "500":
+          description: This agent failed (injected error or fault)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/WorkResult"}
+        "502":
+          description: This agent succeeded but a downstream hop did not
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/WorkResult"}
+  /load:
+    get:
+      summary: Load generator status
+      operationId: getLoad
+      responses:
+        "200":
+          description: Current or last run
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LoadStatus"}
+    post:
+      summary: Start generating load (replaces a running generator)
+      operationId: startLoad
+      description: |
+        Sends `rate` POST /work requests per second to this same agent over HTTP (so each one is a
+        full trace) for `durationSeconds`, without waiting for answers (at most 100 in flight; extra
+        ticks are counted as `failed`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LoadRequest"}
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LoadStatus"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+    delete:
+      summary: Stop the load generator
+      operationId: stopLoad
+      responses:
+        "200":
+          description: Stopped (or was not running)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LoadStatus"}
+  /metrics:
+    get:
+      summary: Custom gauges
+      operationId: listMetrics
+      responses:
+        "200":
+          description: Every custom gauge
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/CustomMetric"}
+  /metrics/{metricName}:
+    parameters:
+      - {name: metricName, in: path, required: true, schema: {$ref: "#/components/schemas/MetricName"}}
+    get:
+      summary: Value of one custom gauge
+      operationId: getMetric
+      responses:
+        "200":
+          description: The value, as text
+          content:
+            text/plain:
+              schema: {type: string}
+        "404": {$ref: "#/components/responses/NotFound"}
+    post:
+      summary: Create a custom gauge
+      operationId: createMetric
+      parameters:
+        - {name: value, in: query, required: true, schema: {type: integer}}
+      responses:
+        "200": {description: Created}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "409":
+          description: A gauge with that name already exists
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+    put:
+      summary: Set a custom gauge
+      operationId: setMetric
+      parameters:
+        - {name: value, in: query, required: true, schema: {type: integer}}
+      responses:
+        "200": {description: Set}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+components:
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+
+  schemas:
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+
+    Runtime:
+      type: string
+      enum: [nodejs, dotnet, go, python, java]
+
+    AgentName:
+      description: A Service name in the agent's own namespace (RFC 1123 label). Never a URL.
+      type: string
+      pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+      maxLength: 63
+
+    MetricName:
+      type: string
+      pattern: "^[a-zA-Z_:][a-zA-Z0-9_:]*$"
+
+    AgentInfo:
+      type: object
+      required: [name, runtime, runtimeVersion, contractVersion, capabilities, configGeneration]
+      properties:
+        name: {type: string}
+        runtime: {$ref: "#/components/schemas/Runtime"}
+        runtimeVersion: {type: string, description: "e.g. the Node.js or .NET version"}
+        contractVersion: {type: string, description: "info.version of this document"}
+        capabilities:
+          type: array
+          items:
+            type: string
+            enum: [work, load, metrics, faults.latency, faults.errors, faults.hang, faults.error]
+        configGeneration: {type: integer, minimum: 0}
+
+    Downstream:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: {$ref: "#/components/schemas/AgentName"}
+        weight: {type: integer, minimum: 1, maximum: 100, default: 1}
+
+    Behavior:
+      type: object
+      additionalProperties: false
+      properties:
+        latencyMs:
+          type: object
+          additionalProperties: false
+          description: Uniform random latency added to each /work; max >= min
+          properties:
+            min: {type: integer, minimum: 0, maximum: 10000, default: 0}
+            max: {type: integer, minimum: 0, maximum: 10000, default: 0}
+        errorRate: {type: number, minimum: 0, maximum: 1, default: 0}
+        fault:
+          type: string
+          enum: [none, hang, error]
+          default: none
+          description: |
+            `hang`: never answers within the caller's budget (sleeps the whole timeoutMs plus one
+            second, then answers 500 `timeout`). `error`: every /work fails with 500.
+
+    AgentConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        generation: {type: integer, minimum: 0, default: 0}
+        downstream:
+          type: array
+          maxItems: 20
+          default: []
+          items: {$ref: "#/components/schemas/Downstream"}
+        routing:
+          type: string
+          enum: [all, random, round-robin, weighted]
+          default: all
+          description: "`all` calls every peer in parallel; the others call exactly one"
+        behavior: {$ref: "#/components/schemas/Behavior"}
+
+    WorkRequest:
+      type: object
+      properties:
+        requestId: {type: string, description: "Generated (UUID) when missing"}
+        ttl: {type: integer, minimum: 0, maximum: 10, default: 5}
+        timeoutMs: {type: integer, minimum: 100, maximum: 30000, default: 5000}
+        payload: {description: "Opaque; passed unchanged to downstream peers"}
+
+    WorkStatus:
+      type: string
+      enum: [ok, error, timeout, ttl-exceeded, unreachable]
+
+    WorkResult:
+      type: object
+      required: [requestId, traceId, node, status, durationMs, hops]
+      properties:
+        requestId: {type: string}
+        traceId:
+          type: string
+          description: |
+            The trace ID of this request: from the incoming `traceparent` when present, else from the
+            active span, else empty.
+        node: {type: string}
+        runtime:
+          description: Missing on hops the caller filled in itself (timeout, unreachable)
+          $ref: "#/components/schemas/Runtime"
+        status: {$ref: "#/components/schemas/WorkStatus"}
+        durationMs: {type: number, minimum: 0}
+        error: {type: string}
+        hops:
+          type: array
+          items: {$ref: "#/components/schemas/WorkResult"}
+
+    LoadRequest:
+      type: object
+      required: [rate, durationSeconds]
+      properties:
+        rate: {type: number, exclusiveMinimum: 0, maximum: 50, description: "requests per second"}
+        durationSeconds: {type: integer, minimum: 1, maximum: 600}
+        ttl: {type: integer, minimum: 0, maximum: 10, default: 5}
+        timeoutMs: {type: integer, minimum: 100, maximum: 30000, default: 5000}
+
+    LoadStatus:
+      type: object
+      required: [running, sent, ok, failed]
+      properties:
+        running: {type: boolean}
+        rate: {type: number}
+        durationSeconds: {type: integer}
+        startedAt: {type: string, format: date-time}
+        sent: {type: integer, minimum: 0}
+        ok: {type: integer, minimum: 0}
+        failed: {type: integer, minimum: 0}
+
+    CustomMetric:
+      type: object
+      required: [name, value]
+      properties:
+        name: {$ref: "#/components/schemas/MetricName"}
+        value: {type: string}
