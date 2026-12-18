@@ -1,5 +1,5 @@
 # UBI 9 .NET 10 from the public registry (no login needed)
-FROM registry.access.redhat.com/ubi9/dotnet-100:9.9-1795409040@sha256:b6cd3eda409eef84fb840930bd78570c5d8b5deffe9be4c33e217f147b5607e7 AS build
+FROM registry.access.redhat.com/ubi9/dotnet-100:1797534170@sha256:abe73cb7828b1ac3dd42d3d30b239057dbb114c96d2c3a41d82b412de3d9e660 AS build
 WORKDIR /opt/app-root
 
 USER root
@@ -10,7 +10,7 @@ COPY . ./
 RUN dotnet publish obs-client-api-dotnet.csproj -c Release -o out && \
     rm -f out/OpenTelemetry*.dll
 
-FROM registry.access.redhat.com/ubi9/dotnet-100:9.9-1795409040@sha256:b6cd3eda409eef84fb840930bd78570c5d8b5deffe9be4c33e217f147b5607e7 AS runtime
+FROM registry.access.redhat.com/ubi9/dotnet-100:1797534170@sha256:abe73cb7828b1ac3dd42d3d30b239057dbb114c96d2c3a41d82b412de3d9e660 AS runtime
 WORKDIR /opt/app-root
 
 COPY --from=build /opt/app-root/out .
