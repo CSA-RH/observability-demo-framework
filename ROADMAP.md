@@ -6,7 +6,7 @@ dependency. Completed work is summarised at the end; details live in the linked 
 > Guiding principle: **no microservices before tests and clear module boundaries.** First a tested,
 > modular monolith; then extract services along real seams (mainly RBAC / privilege boundaries).
 
-## Status (2026-12-03)
+## Status (2026-12-18)
 
 Phases 0, 1 and 2 and the Maintenance list are done. The backend is a tested modular monolith with
 a documented API contract (OpenAPI response models, 94% coverage, CI floor 85%); the console has 78
@@ -14,11 +14,16 @@ component and helper tests. The breaking release (fresh installs only) is comple
 per simulation (#114), `obs-lab` / `obs-usr-<name>` (#115) and Keycloak in `obs-idp` (#116).
 Dependencies are current and Dependabot keeps them so.
 
+First release `v0.1.0` (2026-12-04): images published by CI to `quay.io/observability-lab`,
+installed from Quay and validated on CRC. Every official Application is pinned to the release
+(CI checks they match) and a `v*` tag creates the GitHub Release.
+
 Last full validation on a fresh CRC: 2026-12-03, clean install of `main` with #117-#123 (install,
 users, simulations, metrics, logs, traces, console).
 
-**Next:** **Phase 3** modular install (one chart per module, Applications per operator,
-app-of-apps, Modules panel), then **Phase 4** capabilities and challenges.
+**Next:** generic, discoverable agents (design in `docs/design/`, breaking: `v0.2.0`), then the rest
+of **Phase 3** modular install (one chart per module, Applications per operator, app-of-apps,
+Modules panel) and **Phase 4** capabilities and challenges.
 
 ---
 
@@ -209,6 +214,9 @@ for `AdminPage`, `AgentInfo` and `LayoutCanvas`, which also fixed three error-pa
   bootstrap Jobs run there and publish `keycloak-route-ca-secret` and `idp-data` (and the admin
   Secret) into `obs-lab`, so nothing in `obs-lab` reads from `obs-idp`. Keycloak route
   `oauth-obs-idp.<apps domain>` (PR #116).
+- Releases: the operators and logging/tracing Applications are pinned to the release like the
+  base, CI checks every official Application points at the same tag, a `v*` tag creates the GitHub
+  Release with its image list; README documents the release procedure and upgrades.
 
 **Maintenance (Dec 2026)** (PRs #117, #121). Deleting the last user cleans up its namespace and
 Keycloak account; `cross-spawn` 7.1.2 (both Dependabot alerts); console image built with `npm ci`
