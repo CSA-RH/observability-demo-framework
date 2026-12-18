@@ -11,6 +11,11 @@ updates:
       - /obs-sync-users            # user-sync runner (ansible-core, kubernetes)
     schedule:
       interval: weekly
+    ignore:
+      # ansible-core 2.22+ requires Python 3.13; the sync-users image is ubi9/python-312 and Red Hat
+      # publishes no Python 3.13 UBI image yet. Drop this when the base image moves.
+      - dependency-name: ansible-core
+        versions: [">=2.22"]
     groups:
       python-minor-patch:
         update-types: [minor, patch]
