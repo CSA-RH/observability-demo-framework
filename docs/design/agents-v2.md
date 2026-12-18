@@ -1,6 +1,8 @@
 # Design: generic, discoverable agents (v0.2.0)
 
-Status: **proposed** (2026-12-18). Breaking: ships as `v0.2.0`, with stored simulations recreated.
+Status: **accepted** (2026-12-18; decisions confirmed, see the end). Breaking: ships as `v0.2.0`,
+with stored simulations recreated. The contract itself is `obs-clients/contract/agent-api.yaml`;
+where this document and the spec differ, the spec wins.
 
 ## Why
 
@@ -73,7 +75,7 @@ in `obs-clients/contract/agent-api.yaml`, and its `info.version` is the contract
   "behavior": {
     "latencyMs": {"min": 20, "max": 120},
     "errorRate": 0.1,
-    "fault": null
+    "fault": "none"
   }
 }
 ```
@@ -82,14 +84,14 @@ in `obs-clients/contract/agent-api.yaml`, and its `info.version` is the contract
   `http://<name>:8080` itself and never takes a URL or a namespace, so nobody can use it to reach
   cluster internals.
 - `routing` is one of: `all` (fan out, in parallel), `random`, `round-robin`, `weighted`.
-- `fault` is one of: `null`, `hang` (no response until the caller's timeout), or `error` (always
+- `fault` is one of: `none`, `hang` (no response until the caller's timeout), or `error` (always
   500). `crash`, `cpu` and `memory-leak` come later and are announced through `capabilities`.
 - `generation` is set by the orchestrator. The agent echoes it in `/info` so the orchestrator can
   tell when a pod restarted with an empty config.
 
 ### Work and the compound result
 
-Request: `{"requestId": "...", "ttl": 5, "payload": {...}}`. Trace context travels in the W3C
+Request: `{"requestId": "...", "ttl": 5, "timeoutMs": 5000, "payload": {...}}`. Trace context travels in the W3C
 `traceparent` header, which the existing auto-instrumentation already handles.
 
 Response (the same shape at every level, nested by hop):
@@ -113,12 +115,15 @@ Response (the same shape at every level, nested by hop):
 - **Cycles:** each hop decrements `ttl` (default 5, max 10). At 0 the node returns `ttl-exceeded`
   without calling anyone. Fan-out (`all`) multiplies calls, so the orchestrator rejects configs
   where the worst case (out-degree to the power of the ttl) is above a fixed cap (e.g. 256 calls).
-- Per-call timeout: 2 s by default, plus each hop's own configured latency.
+- **Time budget:** `timeoutMs` (default 5 s) is the whole request's budget. Each hop passes the
+  remaining budget minus 100 ms to its peers and uses it as the HTTP timeout, so a timeout is
+  reported by the hop closest to it, not by every ancestor at once.
 
 ### Metrics and logs (every runtime, same names)
 
-- `obs_lab_work_total{node, status}` and `obs_lab_work_duration_seconds` (histogram), on 8081
-  beside the custom gauges. These give the alerting exercises a real signal: error-rate and
+- `obs_lab_work_total{status}`, `obs_lab_work_duration_seconds{status}` (histogram) and
+  `obs_lab_downstream_calls_total{peer, status}` (the edges), on 8081 beside the custom gauges. The
+  ServiceMonitor already adds the pod and Service labels. These give the alerting exercises a real signal: error-rate and
   latency alerts.
 - JSON logs with `requestId`, `TraceId` and `SpanId` (the Node agent already does this; .NET will
   match).
@@ -181,9 +186,9 @@ Response (the same shape at every level, nested by hop):
 
 The Go and Java stubs stay out of scope; the contract makes them straightforward follow-ups.
 
-## Decisions (proposed, to confirm)
+## Decisions (confirmed 2026-12-18)
 
-| Question | Proposal |
+| Question | Decision |
 |---|---|
 | Transport for v1 | Synchronous HTTP only; async messaging is a later capability |
 | Rewiring | Live (`PUT /config` + reconcile), no redeploy |

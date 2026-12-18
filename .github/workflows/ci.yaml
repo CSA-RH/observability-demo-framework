@@ -120,3 +120,38 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - run: dotnet build obs-client-api-dotnet.csproj
+
+  contract-spec:
+    name: Agent contract (spec)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npx --yes @redocly/cli@2 lint obs-clients/contract/agent-api.yaml --extends=minimal
+
+  agent-contract:
+    name: Agent contract (${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+    # A runtime turns blocking in the pull request that implements contract v1 for it
+    # (docs/design/agents-v2.md, delivery plan); until then its failures are expected.
+    continue-on-error: ${{ !matrix.blocking }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runtime: nodejs, context: obs-clients/obs-client-api-node, blocking: false}
+          - {runtime: dotnet, context: obs-clients/obs-client-api-dotnet, blocking: false}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: obs-clients/contract/requirements.txt
+      - run: pip install -r obs-clients/contract/requirements.txt
+      - name: Build the agent image
+        run: docker build -t "agent-${{ matrix.runtime }}" "${{ matrix.context }}"
+      - name: Contract tests
+        run: obs-clients/contract/run.sh "agent-${{ matrix.runtime }}"

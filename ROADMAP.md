@@ -105,6 +105,19 @@ Renaming `obs-demo` / `obs-demo-<name>` orphans existing user namespaces: fresh 
 
 ## Open work
 
+### Generic agents (v0.2.0, breaking)
+
+Design: [docs/design/agents-v2.md](docs/design/agents-v2.md). Decided 2026-12-18: synchronous HTTP
+only, live rewiring, restaurant kept as a template, old simulations not migrated.
+
+- [x] Agent contract (`obs-clients/contract/agent-api.yaml`) and black-box contract tests in CI.
+- [ ] Node.js agent v2 (contract tests blocking).
+- [ ] .NET agent v2 (contract tests blocking).
+- [ ] Orchestrator: nodes/edges model, runtimes catalogue, config push and reconcile, requests and
+      load operations, templates.
+- [ ] Console: runtime palette, live editing, result tree with trace link, load, templates.
+- [ ] README, fresh-CRC validation, tag `v0.2.0`.
+
 ### Phase 3 - Installation experience
 
 - [ ] One Helm chart per module (`minio`, `loki`, `tempo`, `otel`, later `service-mesh`), operands
