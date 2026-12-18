@@ -111,7 +111,7 @@ Design: [docs/design/agents-v2.md](docs/design/agents-v2.md). Decided 2026-12-18
 only, live rewiring, restaurant kept as a template, old simulations not migrated.
 
 - [x] Agent contract (`obs-clients/contract/agent-api.yaml`) and black-box contract tests in CI.
-- [ ] Node.js agent v2 (contract tests blocking).
+- [x] Node.js agent v2 (contract tests blocking).
 - [ ] .NET agent v2 (contract tests blocking).
 - [ ] Orchestrator: nodes/edges model, runtimes catalogue, config push and reconcile, requests and
       load operations, templates.
