@@ -10,7 +10,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/CSA-RH/observability-demo-framework.git
-    targetRevision: main
+    targetRevision: v0.1.0   # the release; main or your branch for development
     path: install/gitops/operators/manifests
   destination:
     server: https://kubernetes.default.svc

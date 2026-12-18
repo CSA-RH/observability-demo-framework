@@ -162,14 +162,37 @@ The path of a change:
 3. **Pull request:** CI runs the tests and renders the chart in both modes.
 4. **Merge to `main`:** the `Images` workflow publishes all five images to
    `quay.io/observability-lab` as `<commit>` and `main` (amd64 and arm64).
-5. **Release:** a Git tag `vX.Y.Z` publishes them as `vX.Y.Z` and `latest`. Then update
-   `observability-lab-base.yaml` (`targetRevision` and `images.tag`) to the new version, so
-   official installs move to it.
+5. **Release:** a pull request sets the new version in every official Application:
+   `targetRevision` of `observability-lab-base.yaml`, `observability-lab-operators.yaml` and the
+   `observability-lab-otel-<platform>.yaml` files, plus `images.tag` of the base (CI checks they
+   all match). Once it is merged, tag that commit and push the tag
+   (`git tag vX.Y.Z && git push origin vX.Y.Z`): the `Images` workflow publishes the images as
+   `vX.Y.Z` and `latest` and creates the GitHub Release.
+
+The operators and logging/tracing Applications are pinned to the release too. To try a change to
+them, point their `targetRevision` at `main` or your branch, as with the development base.
 
 Publishing needs no stored credentials: the workflow runs in the `quay-publish` GitHub
 environment (allowed for `main` and `v*` tags only) and exchanges its OIDC token for a one-hour
 token of the Quay robot `observability-lab+github-builder`, whose federation trusts only that
 environment of this repository (see `.github/workflows/images.yaml`).
+
+## Upgrading a release
+
+Releases are listed on the [GitHub Releases](https://github.com/CSA-RH/observability-demo-framework/releases)
+page; read the notes first, a release that needs a fresh install says so. To upgrade, check out
+the new tag and re-apply the same files as at install time:
+
+```bash
+git fetch --tags && git checkout vX.Y.Z
+oc apply -f install/gitops/base/observability-lab-base.yaml
+oc apply -f install/gitops/operators/observability-lab-operators.yaml
+oc apply -f install/gitops/opentelemetry/observability-lab-otel-<platform>.yaml
+```
+
+Argo CD syncs the new manifests and rolls out the release's images; users, simulations and the
+Keycloak realm are kept. If you changed an Application (another StorageClass, for instance), set
+`targetRevision` (and `images.tag` for the base) in the Argo CD UI instead of re-applying.
 
 ## Local development
 
@@ -193,7 +216,7 @@ CI (`.github/workflows/ci.yaml`) lints and renders the Helm chart, runs the test
 backend coverage floor), builds the frontend and builds the .NET client. Open work is tracked in
 [ROADMAP.md](ROADMAP.md).
 
-### Upgrading images on a cluster
+### Upgrading images on a cluster (development mode)
 
 Images come from the chart's BuildConfigs in `obs-images` (`obs-orchestrator`, `obs-console`,
 `obs-sync-users`, `obs-client-node`, `obs-client-dotnet`). They build `<name>:latest` from this

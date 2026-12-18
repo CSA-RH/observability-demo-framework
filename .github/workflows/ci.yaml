@@ -34,6 +34,17 @@ jobs:
           if helm template ci install/helm --set images.registry=quay.io/example > /dev/null 2>&1; then
             echo "images.registry without images.tag must fail"; exit 1
           fi
+      - name: Official Applications all point at the same release
+        run: |
+          release=$(yq '.spec.source.targetRevision' install/gitops/base/observability-lab-base.yaml)
+          tag=$(yq '.spec.source.helm.parameters[] | select(.name == "images.tag") | .value' install/gitops/base/observability-lab-base.yaml)
+          echo "release: $release (images.tag $tag)"
+          [[ "$release" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "base targetRevision must be a vX.Y.Z tag"; exit 1; }
+          [[ "$tag" == "$release" ]] || { echo "images.tag must equal targetRevision"; exit 1; }
+          for app in install/gitops/operators/observability-lab-operators.yaml install/gitops/opentelemetry/observability-lab-otel-*.yaml; do
+            rev=$(yq '.spec.source.targetRevision' "$app")
+            [[ "$rev" == "$release" ]] || { echo "$app: targetRevision $rev, expected $release"; exit 1; }
+          done
       - name: Lint (logging and tracing stack)
         run: helm lint install/gitops/opentelemetry/chart
       - name: Render (logging and tracing stack, every platform Application)
