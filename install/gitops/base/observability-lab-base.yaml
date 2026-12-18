@@ -13,14 +13,14 @@ spec:
   project: default
   source:  
     repoURL: https://github.com/CSA-RH/observability-demo-framework.git
-    targetRevision: v0.1.0
+    targetRevision: v0.1.1
     path: install/helm
     helm:
       parameters:
         - name: images.registry
           value: quay.io/observability-lab
         - name: images.tag
-          value: v0.1.0
+          value: v0.1.1
   destination:
     server: https://kubernetes.default.svc
     namespace: obs-lab

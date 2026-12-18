@@ -12,7 +12,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/CSA-RH/observability-demo-framework.git
-    targetRevision: v0.1.0   # the release; main or your branch for development
+    targetRevision: v0.1.1   # the release; main or your branch for development
     path: install/gitops/opentelemetry/chart
     helm:
       parameters:
