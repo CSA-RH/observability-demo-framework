@@ -1,5 +1,5 @@
 # Stage 1: Build the React app using Red Hat UBI Node.js 24 image
-FROM registry.access.redhat.com/ubi9/nodejs-24:1797543401@sha256:11acf2efeace06517c0ba2712930e981719ce23ae72a9f6608bf6c40959b7948 AS build
+FROM registry.access.redhat.com/ubi9/nodejs-24:1798089313@sha256:16e7d1ce92cf234071443de9794ed6d78b8fc84cf02a997796f489853159a557 AS build
 
 # Set working directory
 WORKDIR /app

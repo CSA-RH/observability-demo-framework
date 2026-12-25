@@ -1,6 +1,6 @@
 # User-sync runner: ansible-core + kubernetes.core on UBI 9 Python 3.12 from the public registry
 # (the Ansible Automation Platform execution environment needed a registry.redhat.io login).
-FROM registry.access.redhat.com/ubi9/python-312:1797435150@sha256:2555bda33c1cc13eeaa909bb4433909dd28d4ea6b9011775ac93a1c4784c0c4c
+FROM registry.access.redhat.com/ubi9/python-312:1798008926@sha256:808aa8b97c56ff055beafc58f3bb37557ec422f97dcb78740434c04586d829a7
 
 USER 0
 COPY requirements.txt requirements.yml /tmp/sync-users/
