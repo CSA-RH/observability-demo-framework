@@ -10,9 +10,9 @@
     "keycloak-js": "^26.2.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "react-toastify": "^11.2.0",
-    "vite": "^8.4.4"
+    "vite": "^8.4.5"
   },
   "scripts": {
     "start": "vite",
