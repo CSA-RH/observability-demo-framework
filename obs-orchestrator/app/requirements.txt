@@ -1,6 +1,6 @@
 # Direct runtime dependencies, pinned. Bump deliberately and re-run the tests.
-fastapi==0.168.1
-uvicorn[standard]==0.57.0
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
 kubernetes==37.0.3
 pydantic-settings==2.16.4
 PyJWT==2.15.1
